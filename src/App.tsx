@@ -44,6 +44,7 @@ import { SettingsModule } from './components/modules/SettingsModule';
 import { MediaHubModule } from './components/modules/MediaHubModule';
 import { NotebookLMBubble } from './components/NotebookLMBubble';
 import { ClinicalChatbotWidget } from './components/ClinicalChatbotWidget';
+import { FloatingFocusAudio } from './components/FloatingFocusAudio';
 import { playChimeSound } from './utils/sound';
 
 export default function App() {
@@ -231,7 +232,7 @@ export default function App() {
         />
 
         {/* Scrollable View Container */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 clinical-grid">
           <div className="max-w-7xl mx-auto">
             {currentTab === 'dashboard' && (
               <DashboardModule
@@ -332,6 +333,9 @@ export default function App() {
           setCurrentTab('library');
         }}
       />
+
+      {/* Persistent Bottom-Left Focus Music Pill */}
+      <FloatingFocusAudio />
 
       {/* Floating Clinical & Dental AI Chatbot Widget */}
       <ClinicalChatbotWidget />

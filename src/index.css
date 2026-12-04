@@ -60,7 +60,11 @@ html.dark p {
 @layer base {
   :root {
     --font-serif: 'Fraunces', Georgia, serif;
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-sans: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
@@ -71,6 +75,23 @@ html.dark p {
     font-family: var(--font-serif);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+}
+
+/* Nền lưới học thuật tinh tế (tham chiếu chuẩn y khoa) */
+.clinical-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@keyframes eqBar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.eq-bar {
+  transform-origin: bottom;
+  animation: eqBar 0.85s ease-in-out infinite;
 }
 
 /* Custom scrollbar for subtle aesthetic */

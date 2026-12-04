@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Flame,
   Clock,
@@ -70,6 +70,44 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
   const weekDays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   const mockDayMinutes = [85, 110, 95, 120, 140, 150, 90];
 
+  const base = import.meta.env.BASE_URL || '/';
+  const visualSpots = [
+    {
+      id: 'lipid',
+      label: '01 · Xà phòng hóa & Cis',
+      title: 'Triglyceride + 3 NaOH → Glycerol + 3 Xà phòng',
+      desc: 'Nắm chắc cấu hình nối đôi Cis gấp khúc tự nhiên (Omega-3) và phương trình thủy phân bắt buộc.',
+      img: `${base}media/lipid_saponification.jpg`,
+      actionTab: 'media' as NavigationTab,
+    },
+    {
+      id: 'membrane',
+      label: '02 · Màng kép & Thuốc tê',
+      title: 'Thuốc tê dạng Base (B) xuyên màng vs Ion BH⁺',
+      desc: 'Giải thích vì sao gây tê kém ở ổ áp-xe pH acid và vai trò ổn định màng của Cholesterol 4 vòng.',
+      img: `${base}media/membrane_anesthetic.jpg`,
+      actionTab: 'media' as NavigationTab,
+    },
+    {
+      id: 'cox',
+      label: '03 · COX & Giảm đau răng',
+      title: 'Arachidonic Acid → COX → Prostaglandin',
+      desc: 'So sánh chốt chặn trên Corticosteroid (PLA₂) và chốt chặn dưới NSAID (Ibuprofen, Aspirin).',
+      img: `${base}media/tooth_cox_nsaid.jpg`,
+      actionTab: 'quiz' as NavigationTab,
+    },
+    {
+      id: 'digestion',
+      label: '04 · Tiêu hóa Lipid',
+      title: 'Acid mật nhũ tương hóa → Lipase → Hấp thu ruột',
+      desc: 'Khép kín mạch kiến thức từ Steroid (acid mật) đến hấp thu hạt micelle qua màng kép tế bào ruột.',
+      img: `${base}media/fat_digestion_absorption.jpg`,
+      actionTab: 'media' as NavigationTab,
+    },
+  ];
+  const [activeVisualIdx, setActiveVisualIdx] = useState(2);
+  const currentVisual = visualSpots[activeVisualIdx];
+
   return (
     <div className="space-y-8 pb-20">
       {/* Welcome Banner */}
@@ -100,12 +138,109 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
               <span>Bật Pomodoro 25p</span>
             </button>
             <button
-              onClick={() => onNavigate('summarizer')}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 text-xs font-medium flex items-center gap-2 transition-colors"
+              onClick={() => onNavigate('media')}
+              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white border border-white/20 text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer"
             >
-              <FileText className="w-4 h-4 text-blue-300" />
-              <span>Tóm tắt bài giảng</span>
+              <BookOpen className="w-4 h-4 text-teal-300" />
+              <span>Video · Ảnh · Audio</span>
             </button>
+          </div>
+        </div>
+
+        {/* 4 Glassmorphism Quick-Jump Cards inside Hero */}
+        <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/10">
+          {[
+            { num: '01', title: 'Tóm tắt bài giảng', sub: 'Rút ý chính PDF/Slide', tab: 'summarizer' as NavigationTab },
+            { num: '02', title: 'Giải thích Feynman', sub: 'Hiểu sâu bản chất', tab: 'explainer' as NavigationTab },
+            { num: '03', title: 'Trắc nghiệm FAQuiz', sub: 'Luyện đề & giải thích', tab: 'quiz' as NavigationTab },
+            { num: '04', title: 'Đa phương tiện', sub: 'Video · Ảnh · Podcast', tab: 'media' as NavigationTab },
+          ].map((c) => (
+            <button
+              key={c.num}
+              type="button"
+              onClick={() => onNavigate(c.tab)}
+              className="text-left p-3 rounded-2xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 transition-all cursor-pointer group"
+            >
+              <div className="text-[10px] font-mono font-bold text-teal-300">{c.num}</div>
+              <div className="text-xs font-bold text-white group-hover:text-teal-200 mt-0.5">{c.title}</div>
+              <div className="text-[11px] text-slate-300 truncate">{c.sub}</div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Interactive Visual Thumbnail Switcher (BioRender Study Spotlight) */}
+      <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-teal-500" />
+              Học nhanh trực quan bằng Sơ đồ Y khoa (Bấm chọn thẻ để chuyển nhanh)
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('media')}
+            className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+          >
+            Mở kho Video · Ảnh · Audio <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {visualSpots.map((spot, idx) => (
+            <button
+              key={spot.id}
+              type="button"
+              onClick={() => setActiveVisualIdx(idx)}
+              className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                activeVisualIdx === idx
+                  ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 ring-1 ring-blue-500'
+                  : 'border-slate-200 dark:border-slate-800 hover:border-blue-400 bg-slate-50/50 dark:bg-slate-950/50'
+              }`}
+            >
+              <img
+                src={spot.img}
+                alt={spot.label}
+                className="w-12 h-9 rounded-lg object-cover bg-white border border-slate-200 shrink-0"
+              />
+              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight">
+                {spot.label}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-center bg-slate-50 dark:bg-slate-950/60 rounded-xl p-3.5 border border-slate-200/80 dark:border-slate-800">
+          <div className="md:col-span-2 bg-white rounded-xl overflow-hidden border border-slate-200 p-1.5">
+            <img
+              src={currentVisual.img}
+              alt={currentVisual.title}
+              className="w-full h-40 object-contain"
+            />
+          </div>
+          <div className="md:col-span-3 space-y-2">
+            <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+              {currentVisual.label}
+            </span>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">{currentVisual.title}</h3>
+            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{currentVisual.desc}</p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => onNavigate('quiz')}
+                className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold cursor-pointer"
+              >
+                Luyện trắc nghiệm ngay
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('media')}
+                className="px-3.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer"
+              >
+                Xem toàn bộ ảnh &amp; Podcast
+              </button>
+            </div>
           </div>
         </div>
       </section>
