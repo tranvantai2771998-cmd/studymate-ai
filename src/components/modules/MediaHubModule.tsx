@@ -111,7 +111,7 @@ const PODCAST_SCRIPTS = [
 ];
 
 export const MediaHubModule: React.FC<MediaHubModuleProps> = ({ preferences, onSendToQuiz }) => {
-  const [subTab, setSubTab] = useState<'video' | 'images' | 'audio' | 'platforms'>('images');
+  const [subTab, setSubTab] = useState<'video' | 'images' | 'audio'>('images');
   const [lightboxImg, setLightboxImg] = useState<(typeof MEDICAL_GALLERY)[0] | null>(null);
 
   // Video state
@@ -216,7 +216,6 @@ export const MediaHubModule: React.FC<MediaHubModuleProps> = ({ preferences, onS
           { id: 'images' as const, label: 'Hình ảnh & Sơ đồ (4)', icon: ImageIcon },
           { id: 'video' as const, label: 'Video bài giảng', icon: PlayCircle },
           { id: 'audio' as const, label: 'Âm thanh & Podcast AI', icon: Headphones },
-          { id: 'platforms' as const, label: 'Công khai 4 Nền tảng', icon: Globe },
         ].map((t) => {
           const Icon = t.icon;
           const active = subTab === t.id;
@@ -510,69 +509,6 @@ export const MediaHubModule: React.FC<MediaHubModuleProps> = ({ preferences, onS
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* TAB 4: MULTI-PLATFORM DEPLOYMENT HUB */}
-      {subTab === 'platforms' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {[
-            {
-              name: 'GitHub Pages',
-              status: 'Đang hoạt động công khai',
-              desc: 'Triển khai tự động qua .github/workflows/deploy.yml — chạy mượt bản tĩnh kèm Gemini API Key trực tiếp & kho câu hỏi FAQuiz.',
-              url: 'https://tranvantai2771998-cmd.github.io/studymate-ai/',
-              ok: true,
-            },
-            {
-              name: 'Vercel (Full-Stack Serverless)',
-              status: 'Sẵn sàng 1-click Import Repo',
-              desc: 'Đã cấu hình sẵn vercel.json + api/index.ts giúp chạy toàn bộ API /api/gemini/* trên Serverless Functions (không lỗi 405).',
-              url: 'https://vercel.com/new',
-              ok: true,
-            },
-            {
-              name: 'Gradio / HuggingFace Spaces',
-              status: 'Đã đóng gói gradio_app/app.py',
-              desc: 'Ứng dụng Python Gradio đủ 4 tab StudyMate AI (Tóm tắt, Giải thích, Trắc nghiệm, Kế hoạch + Audio/NotebookLM) sẵn sàng đẩy Spaces.',
-              url: 'https://huggingface.co/new-space',
-              ok: true,
-            },
-            {
-              name: 'Google AI Studio & NotebookLM',
-              status: 'Tương thích metadata.json + Sổ tay riêng',
-              desc: 'Tích hợp trực tiếp sổ tay StudyMate AI (8 nguồn học thuật, cá nhân hóa lời chào & nhân cách) và cấu hình chuẩn AI Studio.',
-              url: 'https://notebook.google.com/notebook/4f684820-9bfe-4b3e-9be4-97ab5182580a',
-              ok: true,
-            },
-          ].map((p) => (
-            <div
-              key={p.name}
-              className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-3"
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-blue-600" />
-                    {p.name}
-                  </h3>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                    <CheckCircle2 className="w-3 h-3" />
-                    {p.status}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{p.desc}</p>
-              </div>
-              <a
-                href={p.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline"
-              >
-                Mở nền tảng <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            </div>
-          ))}
         </div>
       )}
 
