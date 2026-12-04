@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Flame,
   Clock,
@@ -18,9 +18,17 @@ import {
   BarChart2,
   Bookmark,
   Film,
+  Image as ImageIcon,
+  Upload,
+  Trash2,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
+import {
+  listCustomHeroMedia,
+  saveCustomHeroMedia,
+  deleteCustomHeroMedia,
+} from '../../utils/personalMediaStore';
 import {
   NavigationTab,
   UserPreferences,
@@ -75,31 +83,138 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
 
   const base = import.meta.env.BASE_URL || '/';
 
-  const heroVideos = [
-    { id: 'hero_01', title: '01 · Bác sĩ & SV Y thảo luận bài', src: `${base}media/hero_videos/hero_01.mp4` },
-    { id: 'hero_02', title: '02 · Nha sĩ đọc X-quang Răng trên Tablet', src: `${base}media/hero_videos/hero_02.mp4` },
-    { id: 'hero_03', title: '03 · Bác sĩ Răng Hàm Mặt phòng khám', src: `${base}media/hero_videos/hero_03.mp4` },
-    { id: 'hero_04', title: '04 · Bác sĩ phân tích phim X-quang sọ', src: `${base}media/hero_videos/hero_04.mp4` },
-    { id: 'hero_05', title: '05 · Bác sĩ đánh giá phim CT / MRI', src: `${base}media/hero_videos/hero_05.mp4` },
-    { id: 'hero_06', title: '06 · Tư vấn mô hình 3D lâm sàng', src: `${base}media/hero_videos/hero_06.mp4` },
-    { id: 'hero_07', title: '07 · Sinh viên Y khoa trao đổi bệnh viện', src: `${base}media/hero_videos/hero_07.mp4` },
-    { id: 'hero_08', title: '08 · Bác sĩ ghi chép hồ sơ bệnh án', src: `${base}media/hero_videos/hero_08.mp4` },
-    { id: 'hero_09', title: '09 · Nghiên cứu y sinh phòng Lab', src: `${base}media/hero_videos/hero_09.mp4` },
-    { id: 'hero_10', title: '10 · Tập trung tự học tại bàn', src: `${base}media/hero_videos/hero_10.mp4` },
-  ];
+  type HeroMediaItem = {
+    id: string;
+    title: string;
+    src: string;
+    kind: 'video' | 'image';
+    mimeType?: string;
+    isCustom?: boolean;
+  };
 
-  const [heroVideoIdx, setHeroVideoIdx] = useState<number>(() => {
-    const saved = Number(localStorage.getItem('STUDYMATE_HERO_VIDEO_IDX') || '0');
-    return Number.isFinite(saved) && saved >= 0 && saved < 10 ? saved : 0;
+  const builtinHeroVideos: HeroMediaItem[] = useMemo(
+    () => [
+      { id: 'hero_01', title: '01 · Bác sĩ & SV Y thảo luận bài', src: `${base}media/hero_videos/hero_01.mp4`, kind: 'video' },
+      { id: 'hero_02', title: '02 · Nha sĩ đọc X-quang Răng trên Tablet', src: `${base}media/hero_videos/hero_02.mp4`, kind: 'video' },
+      { id: 'hero_03', title: '03 · Bác sĩ Răng Hàm Mặt phòng khám', src: `${base}media/hero_videos/hero_03.mp4`, kind: 'video' },
+      { id: 'hero_04', title: '04 · Bác sĩ phân tích phim X-quang sọ', src: `${base}media/hero_videos/hero_04.mp4`, kind: 'video' },
+      { id: 'hero_05', title: '05 · Bác sĩ đánh giá phim CT / MRI', src: `${base}media/hero_videos/hero_05.mp4`, kind: 'video' },
+      { id: 'hero_06', title: '06 · Tư vấn mô hình 3D lâm sàng', src: `${base}media/hero_videos/hero_06.mp4`, kind: 'video' },
+      { id: 'hero_07', title: '07 · Sinh viên Y khoa trao đổi bệnh viện', src: `${base}media/hero_videos/hero_07.mp4`, kind: 'video' },
+      { id: 'hero_08', title: '08 · Bác sĩ ghi chép hồ sơ bệnh án', src: `${base}media/hero_videos/hero_08.mp4`, kind: 'video' },
+      { id: 'hero_09', title: '09 · Nghiên cứu y sinh phòng Lab', src: `${base}media/hero_videos/hero_09.mp4`, kind: 'video' },
+      { id: 'hero_10', title: '10 · Tập trung tự học tại bàn', src: `${base}media/hero_videos/hero_10.mp4`, kind: 'video' },
+    ],
+    [base]
+  );
+
+  const [customHeroItems, setCustomHeroItems] = useState<HeroMediaItem[]>([]);
+  const customUrlsRef = useRef<string[]>([]);
+  const heroUploadRef = useRef<HTMLInputElement | null>(null);
+  const [selectedHeroId, setSelectedHeroId] = useState<string>(() => {
+    const savedId = localStorage.getItem('STUDYMATE_HERO_MEDIA_ID');
+    if (savedId) return savedId;
+    const oldIdx = Number(localStorage.getItem('STUDYMATE_HERO_VIDEO_IDX') || '0');
+    const safeIdx = Number.isFinite(oldIdx) && oldIdx >= 0 && oldIdx < 10 ? oldIdx : 0;
+    return `hero_${String(safeIdx + 1).padStart(2, '0')}`;
   });
   const [showVideoMenu, setShowVideoMenu] = useState(false);
 
-  const selectHeroVideo = (idx: number) => {
-    const next = (idx + heroVideos.length) % heroVideos.length;
-    setHeroVideoIdx(next);
-    localStorage.setItem('STUDYMATE_HERO_VIDEO_IDX', String(next));
+  useEffect(() => {
+    let active = true;
+    listCustomHeroMedia().then((rows) => {
+      if (!active) return;
+      const mapped: HeroMediaItem[] = rows.map((r) => {
+        const url = URL.createObjectURL(r.blob);
+        customUrlsRef.current.push(url);
+        return {
+          id: r.id,
+          title: r.title,
+          src: url,
+          kind: r.kind,
+          mimeType: r.mimeType,
+          isCustom: true,
+        };
+      });
+      setCustomHeroItems(mapped);
+    });
+    return () => {
+      active = false;
+      customUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
+      customUrlsRef.current = [];
+    };
+  }, []);
+
+  const allHeroMedia = useMemo(
+    () => [...customHeroItems, ...builtinHeroVideos],
+    [customHeroItems, builtinHeroVideos]
+  );
+
+  const activeHeroIdx = Math.max(
+    0,
+    allHeroMedia.findIndex((item) => item.id === selectedHeroId)
+  );
+  const activeHeroMedia = allHeroMedia[activeHeroIdx] || builtinHeroVideos[0];
+
+  const selectHeroById = (id: string) => {
+    setSelectedHeroId(id);
+    localStorage.setItem('STUDYMATE_HERO_MEDIA_ID', id);
   };
-  const activeHeroVideo = heroVideos[heroVideoIdx];
+
+  const stepHeroMedia = (delta: number) => {
+    const nextIdx = (activeHeroIdx + delta + allHeroMedia.length) % allHeroMedia.length;
+    selectHeroById(allHeroMedia[nextIdx].id);
+  };
+
+  const handleUploadHeroMedia = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    try {
+      const saved = await saveCustomHeroMedia(file);
+      const url = URL.createObjectURL(saved.blob);
+      customUrlsRef.current.push(url);
+      const newItem: HeroMediaItem = {
+        id: saved.id,
+        title: saved.title,
+        src: url,
+        kind: saved.kind,
+        mimeType: saved.mimeType,
+        isCustom: true,
+      };
+      setCustomHeroItems((prev) => [newItem, ...prev]);
+      selectHeroById(newItem.id);
+      setShowVideoMenu(false);
+    } catch {
+      // Fallback without IndexedDB persistence if browser blocks storage
+      const url = URL.createObjectURL(file);
+      customUrlsRef.current.push(url);
+      const fallbackItem: HeroMediaItem = {
+        id: `temp_${Date.now()}`,
+        title: file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' '),
+        src: url,
+        kind: file.type.startsWith('video/') ? 'video' : 'image',
+        mimeType: file.type,
+        isCustom: true,
+      };
+      setCustomHeroItems((prev) => [fallbackItem, ...prev]);
+      selectHeroById(fallbackItem.id);
+      setShowVideoMenu(false);
+    }
+  };
+
+  const handleDeleteCustomHero = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    await deleteCustomHeroMedia(id).catch(() => {});
+    setCustomHeroItems((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target) URL.revokeObjectURL(target.src);
+      return prev.filter((item) => item.id !== id);
+    });
+    if (selectedHeroId === id) {
+      selectHeroById('hero_01');
+    }
+  };
   const visualSpots = [
     {
       id: 'lipid',
@@ -139,28 +254,44 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
 
   return (
     <div className="space-y-8 pb-20">
-      {/* Welcome Banner with Switchable 10-Video Cinematic Hero Library */}
+      {/* Welcome Banner with Switchable 10-Video Library + Personal Custom Upload */}
       <section className="bg-[#061A36] text-white rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl relative overflow-hidden">
-        <video
-          key={activeHeroVideo.id}
-          autoPlay
-          loop
-          muted
-          playsInline
-          poster={`${base}media/studymate_hero_poster.jpg`}
-          className="absolute inset-0 w-full h-full object-cover opacity-80 pointer-events-none transition-opacity duration-500"
-        >
-          <source src={activeHeroVideo.src} type="video/mp4" />
-        </video>
+        {activeHeroMedia.kind === 'image' ? (
+          <img
+            key={activeHeroMedia.id}
+            src={activeHeroMedia.src}
+            alt={activeHeroMedia.title}
+            className="absolute inset-0 w-full h-full object-cover opacity-80 pointer-events-none transition-opacity duration-500"
+          />
+        ) : (
+          <video
+            key={activeHeroMedia.id}
+            autoPlay
+            loop
+            muted
+            playsInline
+            poster={`${base}media/studymate_hero_poster.jpg`}
+            className="absolute inset-0 w-full h-full object-cover opacity-80 pointer-events-none transition-opacity duration-500"
+          >
+            <source src={activeHeroMedia.src} type={activeHeroMedia.mimeType || 'video/mp4'} />
+          </video>
+        )}
         <div className="absolute inset-0 bg-gradient-to-r from-[#061A36]/92 via-[#061A36]/60 to-[#061A36]/20 pointer-events-none" />
 
-        {/* Interactive Hero Video Switcher Pill (top-right, just like music pill!) */}
-        <div className="relative z-20 flex justify-end mb-3">
+        {/* Interactive Hero Background Switcher + Personal Upload Pill */}
+        <div className="relative z-20 flex flex-wrap justify-end items-center gap-2 mb-3">
+          <input
+            ref={heroUploadRef}
+            type="file"
+            accept="video/*,image/*"
+            onChange={handleUploadHeroMedia}
+            className="hidden"
+          />
           <div className="relative inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/20 text-[11px] font-semibold text-slate-100 shadow-lg">
             <button
               type="button"
-              onClick={() => selectHeroVideo(heroVideoIdx - 1)}
-              aria-label="Video nền trước"
+              onClick={() => stepHeroMedia(-1)}
+              aria-label="Nền trước"
               className="p-1 rounded-full hover:bg-white/15 transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -169,43 +300,112 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
               type="button"
               onClick={() => setShowVideoMenu((prev) => !prev)}
               className="flex items-center gap-1.5 px-2 py-0.5 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-              title="Chọn 1 trong 10 video nền Y khoa"
+              title="Chọn nền có sẵn hoặc nền cá nhân của bạn"
             >
-              <Film className="w-3.5 h-3.5 text-teal-300" />
-              <span className="max-w-[190px] sm:max-w-[260px] truncate">{activeHeroVideo.title}</span>
-              <span className="text-[10px] font-mono text-teal-300">({heroVideoIdx + 1}/10)</span>
+              {activeHeroMedia.kind === 'image' ? (
+                <ImageIcon className="w-3.5 h-3.5 text-amber-300" />
+              ) : (
+                <Film className="w-3.5 h-3.5 text-teal-300" />
+              )}
+              <span className="max-w-[175px] sm:max-w-[240px] truncate">{activeHeroMedia.title}</span>
+              <span className="text-[10px] font-mono text-teal-300">
+                ({activeHeroIdx + 1}/{allHeroMedia.length})
+              </span>
             </button>
             <button
               type="button"
-              onClick={() => selectHeroVideo(heroVideoIdx + 1)}
-              aria-label="Video nền tiếp theo"
+              onClick={() => stepHeroMedia(1)}
+              aria-label="Nền tiếp theo"
               className="p-1 rounded-full hover:bg-white/15 transition-colors cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
 
             {showVideoMenu && (
-              <div className="absolute right-0 top-10 w-72 max-h-64 overflow-y-auto rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-white/15 shadow-2xl p-1.5 space-y-0.5 z-30">
-                {heroVideos.map((v, i) => (
-                  <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => {
-                      selectHeroVideo(i);
-                      setShowVideoMenu(false);
-                    }}
-                    className={`w-full text-left px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer ${
-                      i === heroVideoIdx
-                        ? 'bg-teal-500/25 text-teal-200 font-bold'
-                        : 'text-slate-200 hover:bg-white/10'
-                    }`}
-                  >
-                    {v.title}
-                  </button>
-                ))}
+              <div className="absolute right-0 top-10 w-80 max-h-80 overflow-y-auto rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-white/15 shadow-2xl p-2 space-y-1.5 z-30">
+                <button
+                  type="button"
+                  onClick={() => heroUploadRef.current?.click()}
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-200 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Tải video / ảnh nền từ máy của bạn</span>
+                </button>
+
+                {customHeroItems.length > 0 && (
+                  <div className="pt-1 space-y-0.5">
+                    <div className="px-2 py-1 text-[10px] uppercase tracking-wider font-bold text-amber-300/90">
+                      Nền cá nhân của bạn ({customHeroItems.length})
+                    </div>
+                    {customHeroItems.map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => {
+                          selectHeroById(item.id);
+                          setShowVideoMenu(false);
+                        }}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer ${
+                          item.id === activeHeroMedia.id
+                            ? 'bg-teal-500/25 text-teal-200 font-bold'
+                            : 'text-slate-200 hover:bg-white/10'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          {item.kind === 'image' ? (
+                            <ImageIcon className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                          ) : (
+                            <Film className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                          )}
+                          <span className="truncate">{item.title}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteCustomHero(item.id, e)}
+                          title="Xóa nền này"
+                          className="p-1 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-white/10 shrink-0 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="pt-1 space-y-0.5 border-t border-white/10">
+                  <div className="px-2 py-1 text-[10px] uppercase tracking-wider font-bold text-slate-400">
+                    Kho 10 video Y khoa có sẵn
+                  </div>
+                  {builtinHeroVideos.map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => {
+                        selectHeroById(v.id);
+                        setShowVideoMenu(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer ${
+                        v.id === activeHeroMedia.id
+                          ? 'bg-teal-500/25 text-teal-200 font-bold'
+                          : 'text-slate-200 hover:bg-white/10'
+                      }`}
+                    >
+                      {v.title}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={() => heroUploadRef.current?.click()}
+            title="Tải video MP4 hoặc ảnh JPG/PNG từ máy làm nền riêng của bạn (tự lưu trên trình duyệt)"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-500/20 hover:bg-teal-500/35 backdrop-blur-md border border-teal-400/40 text-[11px] font-bold text-teal-200 shadow-lg transition-colors cursor-pointer"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>Tải nền riêng</span>
+          </button>
         </div>
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">

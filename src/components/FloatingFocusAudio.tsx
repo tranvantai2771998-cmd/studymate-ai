@@ -1,14 +1,41 @@
-import React, { useRef, useState } from 'react';
-import { Volume2, VolumeX, Upload } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Volume2, VolumeX, Upload, RotateCcw } from 'lucide-react';
+import {
+  clearCustomFocusAudio,
+  loadCustomFocusAudio,
+  saveCustomFocusAudio,
+} from '../utils/personalMediaStore';
 
 const BASE = import.meta.env.BASE_URL || '/';
+const DEFAULT_AUDIO_SRC = `${BASE}media/anh_den_khuya.mp3`;
+const DEFAULT_TRACK_NAME = 'Ánh Đèn Khuya';
 
 export const FloatingFocusAudio: React.FC = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const customObjectUrlRef = useRef<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [trackName, setTrackName] = useState('Ánh Đèn Khuya');
-  const [audioSrc, setAudioSrc] = useState(`${BASE}media/anh_den_khuya.mp3`);
+  const [trackName, setTrackName] = useState(DEFAULT_TRACK_NAME);
+  const [audioSrc, setAudioSrc] = useState(DEFAULT_AUDIO_SRC);
+  const [isCustomTrack, setIsCustomTrack] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    loadCustomFocusAudio().then((saved) => {
+      if (!active || !saved) return;
+      const url = URL.createObjectURL(saved.blob);
+      customObjectUrlRef.current = url;
+      setAudioSrc(url);
+      setTrackName(saved.name);
+      setIsCustomTrack(true);
+    });
+    return () => {
+      active = false;
+      if (customObjectUrlRef.current) {
+        URL.revokeObjectURL(customObjectUrlRef.current);
+      }
+    };
+  }, []);
 
   const togglePlay = async () => {
     const el = audioRef.current;
@@ -27,12 +54,25 @@ export const FloatingFocusAudio: React.FC = () => {
     }
   };
 
-  const handleChooseMp3 = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChooseMp3 = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
+
+    if (customObjectUrlRef.current) {
+      URL.revokeObjectURL(customObjectUrlRef.current);
+    }
     const url = URL.createObjectURL(file);
+    customObjectUrlRef.current = url;
+    const cleanName = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim() || 'Nhạc của bạn';
+
     setAudioSrc(url);
-    setTrackName(file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' '));
+    setTrackName(cleanName);
+    setIsCustomTrack(true);
+
+    // Save locally in browser IndexedDB so it persists after reload
+    saveCustomFocusAudio(file).catch(() => {});
+
     setTimeout(async () => {
       const el = audioRef.current;
       if (el) {
@@ -46,6 +86,25 @@ export const FloatingFocusAudio: React.FC = () => {
         }
       }
     }, 60);
+  };
+
+  const handleResetDefault = async () => {
+    await clearCustomFocusAudio().catch(() => {});
+    if (customObjectUrlRef.current) {
+      URL.revokeObjectURL(customObjectUrlRef.current);
+      customObjectUrlRef.current = null;
+    }
+    setAudioSrc(DEFAULT_AUDIO_SRC);
+    setTrackName(DEFAULT_TRACK_NAME);
+    setIsCustomTrack(false);
+    setTimeout(() => {
+      const el = audioRef.current;
+      if (el) {
+        el.pause();
+        el.load();
+        setIsPlaying(false);
+      }
+    }, 40);
   };
 
   return (
@@ -79,12 +138,23 @@ export const FloatingFocusAudio: React.FC = () => {
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
-        title="Chọn file nhạc MP3 (ví dụ Ánh_Đèn_Khuya.mp3)"
-        aria-label="Chọn file nhạc MP3 từ máy"
+        title="Tải nhạc nền MP3 của riêng bạn (tự động lưu trên trình duyệt)"
+        aria-label="Tải nhạc nền MP3 của riêng bạn"
         className="p-2 rounded-full bg-white/90 dark:bg-slate-900/90 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-lg hover:text-teal-600 cursor-pointer"
       >
         <Upload className="w-3.5 h-3.5" />
       </button>
+      {isCustomTrack && (
+        <button
+          type="button"
+          onClick={handleResetDefault}
+          title="Quay lại nhạc mặc định (Ánh Đèn Khuya)"
+          aria-label="Quay lại nhạc mặc định"
+          className="p-2 rounded-full bg-white/90 dark:bg-slate-900/90 text-slate-500 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shadow-lg hover:text-amber-500 cursor-pointer"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+        </button>
+      )}
     </div>
   );
 };
