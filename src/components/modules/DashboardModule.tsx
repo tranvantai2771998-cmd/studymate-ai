@@ -110,9 +110,19 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
 
   return (
     <div className="space-y-8 pb-20">
-      {/* Welcome Banner */}
-      <section className="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Welcome Banner with Seamless Looping Hero Background Video */}
+      <section className="bg-[#061A36] text-white rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl relative overflow-hidden">
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          poster={`${base}media/studymate_hero_poster.jpg`}
+          className="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none"
+        >
+          <source src={`${base}media/studymate_hero_bg.mp4`} type="video/mp4" />
+        </video>
+        <div className="absolute inset-0 bg-gradient-to-r from-[#061A36]/90 via-[#061A36]/70 to-teal-950/60 pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
