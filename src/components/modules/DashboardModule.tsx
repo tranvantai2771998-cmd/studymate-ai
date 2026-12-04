@@ -110,7 +110,7 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
 
   return (
     <div className="space-y-8 pb-20">
-      {/* Welcome Banner with Seamless Looping Hero Background Video */}
+      {/* Welcome Banner with Seamless Looping Cinematic Hero Background Video */}
       <section className="bg-[#061A36] text-white rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl relative overflow-hidden">
         <video
           autoPlay
@@ -118,11 +118,11 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
           muted
           playsInline
           poster={`${base}media/studymate_hero_poster.jpg`}
-          className="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none"
+          className="absolute inset-0 w-full h-full object-cover opacity-80 pointer-events-none"
         >
           <source src={`${base}media/studymate_hero_bg.mp4`} type="video/mp4" />
         </video>
-        <div className="absolute inset-0 bg-gradient-to-r from-[#061A36]/90 via-[#061A36]/70 to-teal-950/60 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#061A36]/95 via-[#061A36]/60 to-[#061A36]/15 pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
