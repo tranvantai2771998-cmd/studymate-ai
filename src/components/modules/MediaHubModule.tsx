@@ -391,13 +391,23 @@ export const MediaHubModule: React.FC<MediaHubModuleProps> = ({ preferences, onS
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
-              <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                Nhạc hiệu khởi động phiên Pomodoro (StudyMate Focus Chime)
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+              <div>
+                <div className="text-xs font-bold text-teal-700 dark:text-teal-300 mb-1.5">
+                  Bài hát chủ đề StudyMate AI · Ánh Đèn Khuya (Acoustic Lo-Fi · 3:02)
+                </div>
+                <audio controls className="w-full" src={`${BASE}media/anh_den_khuya.mp3`}>
+                  Trình duyệt của bạn không hỗ trợ phát âm thanh.
+                </audio>
               </div>
-              <audio controls className="w-full" src={`${BASE}media/studymate_focus_intro.wav`}>
-                Trình duyệt của bạn không hỗ trợ phát âm thanh.
-              </audio>
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+                <div className="text-xs font-bold text-slate-800 dark:text-slate-200 mb-1.5">
+                  Nhạc hiệu khởi động phiên Pomodoro (StudyMate Focus Chime)
+                </div>
+                <audio controls className="w-full" src={`${BASE}media/studymate_focus_intro.wav`}>
+                  Trình duyệt của bạn không hỗ trợ phát âm thanh.
+                </audio>
+              </div>
             </div>
 
             <div className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-2">

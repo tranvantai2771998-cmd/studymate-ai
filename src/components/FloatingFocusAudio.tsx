@@ -7,8 +7,8 @@ export const FloatingFocusAudio: React.FC = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [trackName, setTrackName] = useState('Nhạc tập trung · StudyMate');
-  const [audioSrc, setAudioSrc] = useState(`${BASE}media/studymate_focus_intro.wav`);
+  const [trackName, setTrackName] = useState('Ánh Đèn Khuya');
+  const [audioSrc, setAudioSrc] = useState(`${BASE}media/anh_den_khuya.mp3`);
 
   const togglePlay = async () => {
     const el = audioRef.current;
