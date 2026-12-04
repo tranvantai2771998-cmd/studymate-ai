@@ -17,6 +17,9 @@ import {
   FolderArchive,
   BarChart2,
   Bookmark,
+  Film,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import {
   NavigationTab,
@@ -71,6 +74,32 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
   const mockDayMinutes = [85, 110, 95, 120, 140, 150, 90];
 
   const base = import.meta.env.BASE_URL || '/';
+
+  const heroVideos = [
+    { id: 'hero_01', title: '01 · Bác sĩ & SV Y thảo luận bài', src: `${base}media/hero_videos/hero_01.mp4` },
+    { id: 'hero_02', title: '02 · Nha sĩ đọc X-quang Răng trên Tablet', src: `${base}media/hero_videos/hero_02.mp4` },
+    { id: 'hero_03', title: '03 · Bác sĩ Răng Hàm Mặt phòng khám', src: `${base}media/hero_videos/hero_03.mp4` },
+    { id: 'hero_04', title: '04 · Bác sĩ phân tích phim X-quang sọ', src: `${base}media/hero_videos/hero_04.mp4` },
+    { id: 'hero_05', title: '05 · Bác sĩ đánh giá phim CT / MRI', src: `${base}media/hero_videos/hero_05.mp4` },
+    { id: 'hero_06', title: '06 · Tư vấn mô hình 3D lâm sàng', src: `${base}media/hero_videos/hero_06.mp4` },
+    { id: 'hero_07', title: '07 · Sinh viên Y khoa trao đổi bệnh viện', src: `${base}media/hero_videos/hero_07.mp4` },
+    { id: 'hero_08', title: '08 · Bác sĩ ghi chép hồ sơ bệnh án', src: `${base}media/hero_videos/hero_08.mp4` },
+    { id: 'hero_09', title: '09 · Nghiên cứu y sinh phòng Lab', src: `${base}media/hero_videos/hero_09.mp4` },
+    { id: 'hero_10', title: '10 · Tập trung tự học tại bàn', src: `${base}media/hero_videos/hero_10.mp4` },
+  ];
+
+  const [heroVideoIdx, setHeroVideoIdx] = useState<number>(() => {
+    const saved = Number(localStorage.getItem('STUDYMATE_HERO_VIDEO_IDX') || '0');
+    return Number.isFinite(saved) && saved >= 0 && saved < 10 ? saved : 0;
+  });
+  const [showVideoMenu, setShowVideoMenu] = useState(false);
+
+  const selectHeroVideo = (idx: number) => {
+    const next = (idx + heroVideos.length) % heroVideos.length;
+    setHeroVideoIdx(next);
+    localStorage.setItem('STUDYMATE_HERO_VIDEO_IDX', String(next));
+  };
+  const activeHeroVideo = heroVideos[heroVideoIdx];
   const visualSpots = [
     {
       id: 'lipid',
@@ -110,19 +139,74 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
 
   return (
     <div className="space-y-8 pb-20">
-      {/* Welcome Banner with Seamless Looping Cinematic Hero Background Video */}
+      {/* Welcome Banner with Switchable 10-Video Cinematic Hero Library */}
       <section className="bg-[#061A36] text-white rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl relative overflow-hidden">
         <video
+          key={activeHeroVideo.id}
           autoPlay
           loop
           muted
           playsInline
           poster={`${base}media/studymate_hero_poster.jpg`}
-          className="absolute inset-0 w-full h-full object-cover opacity-80 pointer-events-none"
+          className="absolute inset-0 w-full h-full object-cover opacity-80 pointer-events-none transition-opacity duration-500"
         >
-          <source src={`${base}media/studymate_hero_bg.mp4`} type="video/mp4" />
+          <source src={activeHeroVideo.src} type="video/mp4" />
         </video>
-        <div className="absolute inset-0 bg-gradient-to-r from-[#061A36]/95 via-[#061A36]/60 to-[#061A36]/15 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#061A36]/92 via-[#061A36]/60 to-[#061A36]/20 pointer-events-none" />
+
+        {/* Interactive Hero Video Switcher Pill (top-right, just like music pill!) */}
+        <div className="relative z-20 flex justify-end mb-3">
+          <div className="relative inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-950/70 backdrop-blur-md border border-white/20 text-[11px] font-semibold text-slate-100 shadow-lg">
+            <button
+              type="button"
+              onClick={() => selectHeroVideo(heroVideoIdx - 1)}
+              aria-label="Video nền trước"
+              className="p-1 rounded-full hover:bg-white/15 transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowVideoMenu((prev) => !prev)}
+              className="flex items-center gap-1.5 px-2 py-0.5 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
+              title="Chọn 1 trong 10 video nền Y khoa"
+            >
+              <Film className="w-3.5 h-3.5 text-teal-300" />
+              <span className="max-w-[190px] sm:max-w-[260px] truncate">{activeHeroVideo.title}</span>
+              <span className="text-[10px] font-mono text-teal-300">({heroVideoIdx + 1}/10)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => selectHeroVideo(heroVideoIdx + 1)}
+              aria-label="Video nền tiếp theo"
+              className="p-1 rounded-full hover:bg-white/15 transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+
+            {showVideoMenu && (
+              <div className="absolute right-0 top-10 w-72 max-h-64 overflow-y-auto rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-white/15 shadow-2xl p-1.5 space-y-0.5 z-30">
+                {heroVideos.map((v, i) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    onClick={() => {
+                      selectHeroVideo(i);
+                      setShowVideoMenu(false);
+                    }}
+                    className={`w-full text-left px-3 py-2 rounded-xl text-xs transition-colors cursor-pointer ${
+                      i === heroVideoIdx
+                        ? 'bg-teal-500/25 text-teal-200 font-bold'
+                        : 'text-slate-200 hover:bg-white/10'
+                    }`}
+                  >
+                    {v.title}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
