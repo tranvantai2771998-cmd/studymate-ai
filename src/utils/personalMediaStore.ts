@@ -6,6 +6,45 @@ const DB_VERSION = 1;
 const HERO_STORE = 'hero_backgrounds';
 const AUDIO_STORE = 'focus_audio';
 
+export const HERO_MEDIA_ID_KEY = 'STUDYMATE_HERO_MEDIA_ID';
+export const PERSONAL_MEDIA_UPDATED_EVENT = 'studymate-personal-media-updated';
+
+export interface BuiltinHeroVideo {
+  id: string;
+  title: string;
+  file: string;
+}
+
+export const BUILTIN_HERO_VIDEOS: BuiltinHeroVideo[] = [
+  { id: 'hero_01', title: '01 · Bác sĩ & SV Y thảo luận bài', file: 'media/hero_videos/hero_01.mp4' },
+  { id: 'hero_02', title: '02 · Nha sĩ đọc X-quang Răng trên Tablet', file: 'media/hero_videos/hero_02.mp4' },
+  { id: 'hero_03', title: '03 · Bác sĩ Răng Hàm Mặt phòng khám', file: 'media/hero_videos/hero_03.mp4' },
+  { id: 'hero_04', title: '04 · Bác sĩ phân tích phim X-quang sọ', file: 'media/hero_videos/hero_04.mp4' },
+  { id: 'hero_05', title: '05 · Bác sĩ đánh giá phim CT / MRI', file: 'media/hero_videos/hero_05.mp4' },
+  { id: 'hero_06', title: '06 · Tư vấn mô hình 3D lâm sàng', file: 'media/hero_videos/hero_06.mp4' },
+  { id: 'hero_07', title: '07 · Sinh viên Y khoa trao đổi bệnh viện', file: 'media/hero_videos/hero_07.mp4' },
+  { id: 'hero_08', title: '08 · Bác sĩ ghi chép hồ sơ bệnh án', file: 'media/hero_videos/hero_08.mp4' },
+  { id: 'hero_09', title: '09 · Nghiên cứu y sinh phòng Lab', file: 'media/hero_videos/hero_09.mp4' },
+  { id: 'hero_10', title: '10 · Tập trung tự học tại bàn', file: 'media/hero_videos/hero_10.mp4' },
+];
+
+export function getSelectedHeroMediaId(): string {
+  const savedId = localStorage.getItem(HERO_MEDIA_ID_KEY);
+  if (savedId) return savedId;
+  const oldIdx = Number(localStorage.getItem('STUDYMATE_HERO_VIDEO_IDX') || '0');
+  const safeIdx = Number.isFinite(oldIdx) && oldIdx >= 0 && oldIdx < BUILTIN_HERO_VIDEOS.length ? oldIdx : 0;
+  return BUILTIN_HERO_VIDEOS[safeIdx].id;
+}
+
+export function setSelectedHeroMediaId(id: string): void {
+  localStorage.setItem(HERO_MEDIA_ID_KEY, id);
+  notifyPersonalMediaUpdated();
+}
+
+export function notifyPersonalMediaUpdated(): void {
+  window.dispatchEvent(new CustomEvent(PERSONAL_MEDIA_UPDATED_EVENT));
+}
+
 export interface StoredHeroMedia {
   id: string;
   title: string;

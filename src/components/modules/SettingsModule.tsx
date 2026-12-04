@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Settings,
   User,
@@ -14,9 +14,25 @@ import {
   Download,
   Upload,
   AlertTriangle,
+  Film,
+  Image as ImageIcon,
+  Music,
+  RotateCcw,
 } from 'lucide-react';
 import { UserPreferences, ExaminationDate, UserRole } from '../../types';
 import { savePreferences, exportFullApplicationBackup, importApplicationBackup, clearAllStudyMateData } from '../../data/storage';
+import {
+  BUILTIN_HERO_VIDEOS,
+  clearCustomFocusAudio,
+  deleteCustomHeroMedia,
+  getSelectedHeroMediaId,
+  listCustomHeroMedia,
+  loadCustomFocusAudio,
+  notifyPersonalMediaUpdated,
+  saveCustomFocusAudio,
+  saveCustomHeroMedia,
+  setSelectedHeroMediaId,
+} from '../../utils/personalMediaStore';
 
 interface SettingsModuleProps {
   preferences: UserPreferences;
@@ -41,6 +57,116 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({
 
   const [isSaved, setIsSaved] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
+
+  // Personal Hero Background & Focus Music state (managed in Settings to keep main UI clean)
+  const base = import.meta.env.BASE_URL || '/';
+  const heroUploadRef = useRef<HTMLInputElement>(null);
+  const audioUploadRef = useRef<HTMLInputElement>(null);
+  const customHeroUrlsRef = useRef<string[]>([]);
+
+  const [selectedHeroId, setSelectedHeroId] = useState<string>(() => getSelectedHeroMediaId());
+  const [customHeroItems, setCustomHeroItems] = useState<
+    Array<{ id: string; title: string; kind: 'video' | 'image'; mimeType: string; src: string }>
+  >([]);
+  const [customAudioName, setCustomAudioName] = useState<string | null>(null);
+  const [mediaNotice, setMediaNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    listCustomHeroMedia().then((rows) => {
+      if (!active) return;
+      const mapped = rows.map((r) => {
+        const src = URL.createObjectURL(r.blob);
+        customHeroUrlsRef.current.push(src);
+        return { id: r.id, title: r.title, kind: r.kind, mimeType: r.mimeType, src };
+      });
+      setCustomHeroItems(mapped);
+    });
+    loadCustomFocusAudio().then((savedAudio) => {
+      if (!active) return;
+      setCustomAudioName(savedAudio ? savedAudio.name : null);
+    });
+    return () => {
+      active = false;
+      customHeroUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
+      customHeroUrlsRef.current = [];
+    };
+  }, []);
+
+  const flashMediaNotice = (msg: string) => {
+    setMediaNotice(msg);
+    setTimeout(() => setMediaNotice(null), 2600);
+  };
+
+  const handleSelectHero = (id: string) => {
+    setSelectedHeroId(id);
+    setSelectedHeroMediaId(id);
+    flashMediaNotice('Đã cập nhật hình nền trang chủ!');
+  };
+
+  const handleUploadHeroMedia = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    try {
+      const saved = await saveCustomHeroMedia(file);
+      const src = URL.createObjectURL(saved.blob);
+      customHeroUrlsRef.current.push(src);
+      setCustomHeroItems((prev) => [
+        { id: saved.id, title: saved.title, kind: saved.kind, mimeType: saved.mimeType, src },
+        ...prev,
+      ]);
+      setSelectedHeroId(saved.id);
+      setSelectedHeroMediaId(saved.id);
+      flashMediaNotice(`Đã lưu và đặt nền "${saved.title}"!`);
+    } catch {
+      alert('Không thể lưu file nền này trên trình duyệt.');
+    }
+  };
+
+  const handleDeleteCustomHero = async (id: string) => {
+    await deleteCustomHeroMedia(id).catch(() => {});
+    setCustomHeroItems((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target) URL.revokeObjectURL(target.src);
+      return prev.filter((item) => item.id !== id);
+    });
+    if (selectedHeroId === id) {
+      setSelectedHeroId('hero_01');
+      setSelectedHeroMediaId('hero_01');
+    } else {
+      notifyPersonalMediaUpdated();
+    }
+    flashMediaNotice('Đã xóa nền cá nhân.');
+  };
+
+  const handleUploadCustomAudio = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    try {
+      const saved = await saveCustomFocusAudio(file);
+      setCustomAudioName(saved.name);
+      notifyPersonalMediaUpdated();
+      flashMediaNotice(`Đã lưu nhạc nền "${saved.name}"!`);
+    } catch {
+      alert('Không thể lưu file nhạc này trên trình duyệt.');
+    }
+  };
+
+  const handleResetDefaultAudio = async () => {
+    await clearCustomFocusAudio().catch(() => {});
+    setCustomAudioName(null);
+    notifyPersonalMediaUpdated();
+    flashMediaNotice('Đã quay lại nhạc nền mặc định "Ánh Đèn Khuya".');
+  };
+
+  const activePreviewHero = (() => {
+    const customMatch = customHeroItems.find((item) => item.id === selectedHeroId);
+    if (customMatch) return customMatch;
+    const builtin = BUILTIN_HERO_VIDEOS.find((v) => v.id === selectedHeroId) || BUILTIN_HERO_VIDEOS[0];
+    return { id: builtin.id, title: builtin.title, kind: 'video' as const, mimeType: 'video/mp4', src: `${base}${builtin.file}` };
+  })();
 
   const handleExportBackup = () => {
     const data = exportFullApplicationBackup();
@@ -257,6 +383,192 @@ export const SettingsModule: React.FC<SettingsModuleProps> = ({
                 </button>
               </div>
             ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Personalization: Hero Background Video/Image & Focus Music */}
+      <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Film className="w-4 h-4 text-teal-500" />
+              <span>Hình nền Trang chủ & Nhạc nền Tập trung</span>
+            </h3>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+              Tùy chọn từ kho 10 video Y khoa có sẵn hoặc tự tải video, ảnh nền và nhạc MP3 của riêng bạn (lưu riêng trên trình duyệt).
+            </p>
+          </div>
+          {mediaNotice && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px] font-semibold">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {mediaNotice}
+            </span>
+          )}
+        </div>
+
+        {/* Live Preview + Upload Custom Hero */}
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 items-start">
+          <div className="lg:col-span-2 space-y-2.5">
+            <div className="relative aspect-video rounded-xl overflow-hidden bg-[#061A36] border border-slate-200 dark:border-slate-700 shadow-inner">
+              {activePreviewHero.kind === 'image' ? (
+                <img
+                  key={activePreviewHero.id}
+                  src={activePreviewHero.src}
+                  alt={activePreviewHero.title}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <video
+                  key={activePreviewHero.id}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-full object-cover"
+                >
+                  <source src={activePreviewHero.src} type={activePreviewHero.mimeType || 'video/mp4'} />
+                </video>
+              )}
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 to-transparent px-3 py-2">
+                <div className="text-[10px] uppercase tracking-wider text-teal-300 font-semibold">
+                  Đang dùng làm nền Trang chủ
+                </div>
+                <div className="text-xs font-bold text-white truncate">{activePreviewHero.title}</div>
+              </div>
+            </div>
+
+            <input
+              ref={heroUploadRef}
+              type="file"
+              accept="video/*,image/*"
+              onChange={handleUploadHeroMedia}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => heroUploadRef.current?.click()}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+            >
+              <Upload className="w-4 h-4" />
+              <span>Tải video (.mp4) hoặc ảnh nền (.jpg/.png) từ máy</span>
+            </button>
+          </div>
+
+          <div className="lg:col-span-3 space-y-3">
+            {customHeroItems.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                  Nền cá nhân của bạn ({customHeroItems.length})
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {customHeroItems.map((item) => {
+                    const isSelected = item.id === selectedHeroId;
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={() => handleSelectHero(item.id)}
+                        className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-xs transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-teal-50 dark:bg-teal-950/50 border-teal-500 text-teal-800 dark:text-teal-200 font-bold'
+                            : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-teal-400'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          {item.kind === 'image' ? (
+                            <ImageIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                          ) : (
+                            <Film className="w-3.5 h-3.5 text-teal-500 shrink-0" />
+                          )}
+                          <span className="truncate">{item.title}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteCustomHero(item.id);
+                          }}
+                          title="Xóa nền này"
+                          className="p-1 rounded text-slate-400 hover:text-rose-500 shrink-0 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Kho 10 video Y khoa có sẵn
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-1">
+                {BUILTIN_HERO_VIDEOS.map((v) => {
+                  const isSelected = v.id === selectedHeroId;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => handleSelectHero(v.id)}
+                      className={`text-left px-3 py-2 rounded-lg border text-xs transition-all cursor-pointer truncate ${
+                        isSelected
+                          ? 'bg-teal-50 dark:bg-teal-950/50 border-teal-500 text-teal-800 dark:text-teal-200 font-bold'
+                          : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-teal-400'
+                      }`}
+                    >
+                      {v.title}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Focus Background Music Settings */}
+        <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 flex items-center justify-center text-blue-600 dark:text-blue-400">
+              <Music className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-slate-900 dark:text-white">
+                Nhạc nền tập trung: <span className="text-teal-600 dark:text-teal-400">{customAudioName || 'Ánh Đèn Khuya (Mặc định)'}</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Phát qua nút nhạc ở góc dưới bên trái. Hỗ trợ file MP3, WAV, M4A.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              ref={audioUploadRef}
+              type="file"
+              accept="audio/*"
+              onChange={handleUploadCustomAudio}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => audioUploadRef.current?.click()}
+              className="px-3 py-2 rounded-lg bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Tải nhạc MP3 riêng</span>
+            </button>
+            {customAudioName && (
+              <button
+                type="button"
+                onClick={handleResetDefaultAudio}
+                className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Về mặc định</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
