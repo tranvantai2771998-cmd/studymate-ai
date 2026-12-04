@@ -13,6 +13,7 @@ import {
   ChevronRight,
   GraduationCap,
   Sparkles,
+  PlayCircle,
 } from 'lucide-react';
 import { NavigationTab, UserPreferences } from '../types';
 
@@ -44,6 +45,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: Calendar,
       badge: pendingTasksCount > 0 ? pendingTasksCount : undefined,
     },
+    { id: 'media' as NavigationTab, label: 'Video · Ảnh · Audio', icon: PlayCircle },
     { id: 'library' as NavigationTab, label: 'Thư viện tài liệu', icon: FolderArchive },
     { id: 'history' as NavigationTab, label: 'Lịch sử học tập', icon: History },
     { id: 'analytics' as NavigationTab, label: 'Thống kê tiến độ', icon: BarChart3 },

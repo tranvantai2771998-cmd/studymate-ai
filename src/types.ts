@@ -4,6 +4,7 @@ export type NavigationTab =
   | 'explainer'
   | 'quiz'
   | 'planner'
+  | 'media'
   | 'library'
   | 'history'
   | 'analytics'

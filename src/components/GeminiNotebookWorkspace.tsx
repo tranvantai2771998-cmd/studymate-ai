@@ -24,6 +24,7 @@ import {
   FileText,
 } from 'lucide-react';
 import type { User as FirebaseUser } from 'firebase/auth';
+import { getSavedAIConfig, routeAndCallAI } from '../utils/aiTokenRouter';
 import {
   StudySummary,
   ConceptNote,
@@ -690,35 +691,88 @@ export const GeminiNotebookWorkspace: React.FC<GeminiNotebookWorkspaceProps> = (
     setIsQueryingNotebook(true);
 
     try {
-      const res = await fetch('/api/gemini/notebook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: q,
-          mode,
-          sources: activeSources.map((s) => ({
-            id: s.uid,
-            title: s.title,
-            subject: s.subject,
-            content: s.content,
-          })),
-          history: notebookMessages.map((m) => ({ role: m.role, text: m.text })),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Không thể hỏi Gemini Notebook.');
+      let data: any = null;
+      try {
+        const res = await fetch('/api/gemini/notebook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: q,
+            mode,
+            sources: activeSources.map((s) => ({
+              id: s.uid,
+              title: s.title,
+              subject: s.subject,
+              content: s.content,
+            })),
+            history: notebookMessages.map((m) => ({ role: m.role, text: m.text })),
+          }),
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
+          data = await res.json();
+        }
+      } catch {
+        // Static hosting (GitHub Pages) fallback below
+      }
 
-      setNotebookMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          text: data.answer || '',
-          citations: data.citations || [],
-          keyInsights: data.keyInsights || [],
-          suggestedQuestions: data.suggestedQuestions || [],
-          fallbackMessage: data._fallback ? (data._fallbackMessage || 'Nội dung dự phòng - cần kiểm chứng.') : undefined,
-        },
-      ]);
+      if (data && data.answer) {
+        setNotebookMessages((prev) => [
+          ...prev,
+          {
+            role: 'assistant',
+            text: data.answer || '',
+            citations: data.citations || [],
+            keyInsights: data.keyInsights || [],
+            suggestedQuestions: data.suggestedQuestions || [],
+            fallbackMessage: data._fallback ? (data._fallbackMessage || 'Nội dung dự phòng - cần kiểm chứng.') : undefined,
+          },
+        ]);
+      } else {
+        const aiCfg = getSavedAIConfig();
+        const hasClientKey = Boolean(aiCfg.geminiKey || aiCfg.groqKey || aiCfg.openRouterKey);
+        const contextText = activeSources
+          .map((s, i) => `[Nguồn ${i + 1}: ${s.title}]\n${s.content.slice(0, 1200)}`)
+          .join('\n\n');
+
+        if (hasClientKey) {
+          const prompt = `Người học: ${preferences.userName}. Chế độ: ${mode}.\nDựa trên các tài liệu nguồn sau, hãy trả lời bằng tiếng Việt rõ ràng và trích dẫn nguồn:\n\n${contextText}\n\nCâu hỏi: ${q}`;
+          const routed = await routeAndCallAI(prompt, [], aiCfg);
+          setNotebookMessages((prev) => [
+            ...prev,
+            {
+              role: 'assistant',
+              text: routed.text,
+              citations: activeSources.map((s) => ({
+                sourceTitle: s.title,
+                excerpt: s.content.slice(0, 120) + '...',
+              })),
+              fallbackMessage: `Đã xử lý trực tiếp qua ${routed.providerUsed} (Client-side).`,
+            },
+          ]);
+        } else {
+          const topExcerpts = activeSources
+            .slice(0, 3)
+            .map((s, i) => `${i + 1}. ${s.title} (${s.subject}): ${s.content.replace(/\s+/g, ' ').slice(0, 220)}...`)
+            .join('\n\n');
+          setNotebookMessages((prev) => [
+            ...prev,
+            {
+              role: 'assistant',
+              text: `Tổng hợp bám sát ${activeSources.length} tài liệu nguồn cho ${preferences.userName} (chế độ ${mode}):\n\n${topExcerpts}\n\nGợi ý: Bấm nút "NotebookLM · StudyMate AI" ở góc dưới phải để hỏi đáp sâu trên Google NotebookLM, hoặc nhập Gemini API Key miễn phí trong mục "Thầy Giáo AI → Quản lý Token" để bật AI trực tiếp ngay trên GitHub Pages!`,
+              citations: activeSources.slice(0, 3).map((s) => ({
+                sourceTitle: s.title,
+                excerpt: s.content.replace(/\s+/g, ' ').slice(0, 110) + '...',
+              })),
+              keyInsights: activeSources.slice(0, 3).map((s) => `Nguồn đã đối chiếu: ${s.title}`),
+              suggestedQuestions: [
+                'Tóm tắt 3 ý quan trọng nhất từ các nguồn đang chọn',
+                'Tạo 5 câu hỏi trắc nghiệm ôn tập từ tài liệu này',
+              ],
+            },
+          ]);
+        }
+      }
     } catch (err: any) {
       setNotebookMessages((prev) => [
         ...prev,

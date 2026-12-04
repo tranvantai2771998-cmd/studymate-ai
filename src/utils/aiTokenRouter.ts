@@ -74,9 +74,9 @@ export const evaluateComplexity = (prompt: string): TaskComplexity => {
   return 'medium';
 };
 
-// 2. Goi Google Gemini API
+// 2. Goi Google Gemini API (uu tien gemini-2.0-flash, tu dong du phong)
 export const callGeminiAPI = async (prompt: string, history: ChatHistoryItem[], apiKey: string): Promise<string> => {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
 
   // Chuyen doi lich su da nen sang format cua Gemini
   const contents: any[] = [];

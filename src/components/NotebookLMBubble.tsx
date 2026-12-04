@@ -107,14 +107,16 @@ export const NotebookLMBubble: React.FC<NotebookLMBubbleProps> = ({
       )}
 
       {/* Floating Launcher Bubble Button (#nlm-bubble-btn) */}
-      <div className="fixed bottom-5 right-5 z-40 print:hidden flex items-center gap-2">
+      <div className="fixed bottom-4 right-4 z-40 print:hidden flex items-center gap-2">
         <button
           id="nlm-bubble-btn"
           type="button"
           onClick={() => {
-            const url = 'https://notebook.google.com/notebook/7682c14b-6c70-493f-a5f9-ff0d22da6dcc/preview';
-            const width = 420;
-            const height = 650;
+            const url =
+              preferences.notebookLmUrl?.trim() ||
+              'https://notebook.google.com/notebook/4f684820-9bfe-4b3e-9be4-97ab5182580a';
+            const width = 460;
+            const height = 680;
             const left = window.screen.width - width - 30;
             const top = window.screen.height - height - 80;
 
@@ -124,22 +126,22 @@ export const NotebookLMBubble: React.FC<NotebookLMBubbleProps> = ({
               `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes`
             );
           }}
-          title="Mở Trợ lý Học tập Gemini NotebookLM của Anh Tài"
-          className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-teal-600 hover:from-blue-500 hover:to-teal-500 text-white text-xs font-bold shadow-2xl border border-white/20 transition-all cursor-pointer hover:scale-105 active:scale-95"
+          title="Mở Sổ tay StudyMate AI trên Gemini NotebookLM (cá nhân hóa 8 nguồn)"
+          className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-teal-600 hover:from-blue-500 hover:to-teal-500 text-white text-xs font-bold shadow-xl border border-white/20 transition-all cursor-pointer hover:scale-105 active:scale-95"
         >
           <span className="relative flex items-center justify-center">
             <NotebookPen className="w-4 h-4 text-amber-300" />
             <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
             <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400" />
           </span>
-          <span>🤖 Trợ Lý Gemini NotebookLM</span>
+          <span>NotebookLM · StudyMate AI</span>
         </button>
 
         <button
           type="button"
           onClick={() => setIsDrawerOpen((prev) => !prev)}
           title="Mở Kho Drive & Tài liệu nội bộ"
-          className="p-2.5 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-lg text-xs font-semibold flex items-center justify-center cursor-pointer"
+          className="p-2 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-lg text-xs font-semibold flex items-center justify-center cursor-pointer"
         >
           <Cloud className="w-4 h-4 text-teal-600 dark:text-teal-400" />
         </button>

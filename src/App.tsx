@@ -41,6 +41,7 @@ import { StudyLibraryModule } from './components/modules/StudyLibraryModule';
 import { HistoryModule } from './components/modules/HistoryModule';
 import { AnalyticsModule } from './components/modules/AnalyticsModule';
 import { SettingsModule } from './components/modules/SettingsModule';
+import { MediaHubModule } from './components/modules/MediaHubModule';
 import { NotebookLMBubble } from './components/NotebookLMBubble';
 import { ClinicalChatbotWidget } from './components/ClinicalChatbotWidget';
 import { playChimeSound } from './utils/sound';
@@ -281,6 +282,13 @@ export default function App() {
               <StudyPlannerModule
                 preferences={preferences}
                 onNavigateTab={(tab) => setCurrentTab(tab as NavigationTab)}
+              />
+            )}
+
+            {currentTab === 'media' && (
+              <MediaHubModule
+                preferences={preferences}
+                onSendToQuiz={handleSendToQuiz}
               />
             )}
 

@@ -96,6 +96,22 @@ Khi thi và làm bệnh án lâm sàng, các em chia rõ 2 trục:
    - Dùng **EDTA $17\\%$** trong 1 phút cuối để loại bỏ lớp mùn ngà (*smear layer*) mở thông các ống ngà trước khi trám bít 3D bằng Gutta-percha.`
   },
   {
+    keywords: ['lipid', 'ibuprofen', 'cox', 'prostaglandin', 'steroid', 'arachidonic', 'xà phòng', 'c9.2'],
+    topic: 'Hóa sinh C9.2: Lipid, Màng tế bào, Steroid & Prostaglandin',
+    lesson: `🧬 Thầy tóm tắt nhanh chuyên đề Hóa sinh C9.2 (RHM):
+
+1. Câu hỏi trung tâm: Vì sao Ibuprofen giảm đau răng?
+   - Khi mô tủy/nướu viêm, Phospholipase A₂ (PLA₂) cắt Phospholipid màng giải phóng Arachidonic acid (20C).
+   - Enzyme COX chuyển hóa thành Prostaglandin gây Đau, Sưng và Sốt (nối Chương 3).
+   - Ibuprofen & Aspirin (NSAID) khóa trực tiếp COX → cắt nguồn Prostaglandin → hết đau răng!
+2. So sánh hai chốt chặn:
+   - Corticosteroid (Steroid 4 vòng): chặn chốt trên (PLA₂) → giảm sưng mạnh sau phẫu thuật nhổ răng khôn.
+   - NSAID: chặn chốt dưới (COX). Lưu ý COX-1 bảo vệ niêm mạc dạ dày (uống sau ăn) và Aspirin gây nguy cơ chảy máu kéo dài.
+3. Hai bẫy sai kinh điển:
+   - Cholesterol là Steroid 4 vòng (không xà phòng hóa), KHÔNG phải chất béo Triglyceride.
+   - Acid béo không no tự nhiên (Omega-3) luôn ở cấu hình Cis gấp khúc, KHÔNG vẽ dạng Trans.`
+  },
+  {
     keywords: ['kháng sinh', 'beta-lactam', 'dược lý', 'amoxicillin', 'augmentin'],
     topic: 'Dược lý Kháng sinh Nha khoa & Kiểm soát Nhiễm trùng',
     lesson: `💊 **Thầy hướng dẫn Dược lý: Sử dụng Kháng sinh Hợp lý trong Răng Hàm Mặt:**
@@ -276,11 +292,11 @@ Câu hỏi của em về: **"${questionText}"** là một chủ đề rất hay 
 
   return (
     <>
-      {/* Nút bấm nổi phía trên - góc trên bên phải (cạnh thanh công cụ Header) */}
+      {/* Nút bấm nổi gọn gàng phía dưới phải (ngay trên nút NotebookLM, không che nội dung trang) */}
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="fixed top-20 right-4 sm:right-6 z-40 flex items-center gap-2 px-3.5 py-2.5 bg-gradient-to-r from-blue-700 via-indigo-600 to-teal-600 text-white rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 group border border-white/30 cursor-pointer"
+          className="fixed bottom-16 right-4 z-40 flex items-center gap-2 px-3.5 py-2 bg-gradient-to-r from-blue-700 via-indigo-600 to-teal-600 text-white rounded-full shadow-xl hover:scale-105 active:scale-95 transition-all duration-200 group border border-white/30 cursor-pointer"
           aria-label="Mở Giảng viên AI Y khoa"
         >
           <div className="relative">
