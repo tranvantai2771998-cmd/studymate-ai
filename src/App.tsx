@@ -45,6 +45,8 @@ import { MediaHubModule } from './components/modules/MediaHubModule';
 import { NotebookLMBubble } from './components/NotebookLMBubble';
 import { ClinicalChatbotWidget } from './components/ClinicalChatbotWidget';
 import { FloatingFocusAudio } from './components/FloatingFocusAudio';
+import { OnboardingModal } from './components/OnboardingModal';
+import { FeedbackModal } from './components/FeedbackModal';
 import { playChimeSound } from './utils/sound';
 
 export default function App() {
@@ -52,6 +54,7 @@ export default function App() {
   const [libraryInitialTab, setLibraryInitialTab] = useState<'summaries' | 'concepts' | 'quizzes' | 'flashcards' | 'notebook' | undefined>(undefined);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
@@ -200,6 +203,10 @@ export default function App() {
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         pendingTasksCount={pendingTasksCount}
         preferences={preferences}
+        onOpenFeedback={() => {
+          setIsFeedbackOpen(true);
+          setIsMobileSidebarOpen(false);
+        }}
       />
 
       {/* Mobile Drawer Overlay */}
@@ -339,6 +346,22 @@ export default function App() {
 
       {/* Floating Clinical & Dental AI Chatbot Widget */}
       <ClinicalChatbotWidget />
+
+      {/* First-time Personalization Onboarding */}
+      <OnboardingModal
+        preferences={preferences}
+        onComplete={(updated) => {
+          savePreferences(updated);
+          setPreferences(updated);
+        }}
+      />
+
+      {/* User Feedback & Rating Modal */}
+      <FeedbackModal
+        isOpen={isFeedbackOpen}
+        onClose={() => setIsFeedbackOpen(false)}
+        preferences={preferences}
+      />
     </div>
   );
 }

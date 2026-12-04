@@ -14,6 +14,7 @@ import {
   GraduationCap,
   Sparkles,
   PlayCircle,
+  MessageSquareHeart,
 } from 'lucide-react';
 import { NavigationTab, UserPreferences } from '../types';
 
@@ -24,6 +25,7 @@ interface SidebarProps {
   onToggleCollapse: () => void;
   pendingTasksCount: number;
   preferences: UserPreferences;
+  onOpenFeedback: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -33,6 +35,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleCollapse,
   pendingTasksCount,
   preferences,
+  onOpenFeedback,
 }) => {
   const navItems = [
     { id: 'dashboard' as NavigationTab, label: 'Tổng quan', icon: LayoutDashboard },
@@ -125,8 +128,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </nav>
 
-      {/* User Profile Mini Footer */}
-      <div className="p-3 border-t border-slate-800">
+      {/* Feedback & User Profile Mini Footer */}
+      <div className="p-3 border-t border-slate-800 space-y-2">
+        <button
+          type="button"
+          onClick={onOpenFeedback}
+          title={isCollapsed ? 'Góp ý & Đánh giá' : undefined}
+          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-teal-300 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/25 transition-colors cursor-pointer ${
+            isCollapsed ? 'justify-center px-0' : ''
+          }`}
+        >
+          <MessageSquareHeart className="w-4 h-4 shrink-0" />
+          {!isCollapsed && <span className="truncate">Góp ý & Đánh giá</span>}
+        </button>
+
         <div
           onClick={() => onSelectTab('settings')}
           className={`flex items-center gap-3 p-2 rounded-xl hover:bg-slate-800/70 cursor-pointer transition-colors ${
