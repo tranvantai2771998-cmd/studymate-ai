@@ -23,7 +23,12 @@ const FLASHCARDS_KEY = 'studymate_flashcards';
 const HISTORY_KEY = 'studymate_history';
 
 export const DEFAULT_NOTEBOOKLM_URL =
-  'https://notebook.google.com/notebook/8a02e32f-1aff-4e06-a198-981b72d95f89';
+  'https://notebook.google.com/notebook/7682c14b-6c70-493f-a5f9-ff0d22da6dcc';
+
+const LEGACY_NOTEBOOKLM_URLS = new Set([
+  'https://notebook.google.com/notebook/8a02e32f-1aff-4e06-a198-981b72d95f89',
+  'https://notebook.google.com/notebook/4f684820-9bfe-4b3e-9be4-97ab5182580a',
+]);
 
 export const INITIAL_PREFERENCES: UserPreferences = {
   userName: 'BS. Tuấn Minh',
@@ -561,7 +566,13 @@ function safeSet<T>(key: string, val: T): void {
 }
 
 export function loadPreferences(): UserPreferences {
-  return safeGet(PREFS_KEY, INITIAL_PREFERENCES);
+  const prefs = safeGet(PREFS_KEY, INITIAL_PREFERENCES);
+  if (!prefs.notebookLmUrl || LEGACY_NOTEBOOKLM_URLS.has(prefs.notebookLmUrl.trim())) {
+    const migrated = { ...prefs, notebookLmUrl: DEFAULT_NOTEBOOKLM_URL };
+    safeSet(PREFS_KEY, migrated);
+    return migrated;
+  }
+  return prefs;
 }
 export function savePreferences(p: UserPreferences) {
   safeSet(PREFS_KEY, p);

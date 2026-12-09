@@ -16,6 +16,7 @@ import {
   NotebookPen,
 } from 'lucide-react';
 import { UserPreferences } from '../../types';
+import { DEFAULT_NOTEBOOKLM_URL } from '../../data/storage';
 
 interface MediaHubModuleProps {
   preferences: UserPreferences;
@@ -198,7 +199,7 @@ export const MediaHubModule: React.FC<MediaHubModuleProps> = ({ preferences, onS
             </p>
           </div>
           <a
-            href="https://notebook.google.com/notebook/4f684820-9bfe-4b3e-9be4-97ab5182580a"
+            href={preferences.notebookLmUrl?.trim() || DEFAULT_NOTEBOOKLM_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition-colors shrink-0 shadow-md"
@@ -418,7 +419,7 @@ export const MediaHubModule: React.FC<MediaHubModuleProps> = ({ preferences, onS
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
                 <a
-                  href="https://notebook.google.com/notebook/4f684820-9bfe-4b3e-9be4-97ab5182580a"
+                  href={preferences.notebookLmUrl?.trim() || DEFAULT_NOTEBOOKLM_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"

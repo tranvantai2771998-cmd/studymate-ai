@@ -6,7 +6,7 @@ StudyMate AI — Phiên bản Gradio (sẵn sàng triển khai công khai lên H
 import os
 import gradio as gr
 
-NOTEBOOKLM_URL = "https://notebook.google.com/notebook/4f684820-9bfe-4b3e-9be4-97ab5182580a"
+NOTEBOOKLM_URL = "https://notebook.google.com/notebook/7682c14b-6c70-493f-a5f9-ff0d22da6dcc"
 
 QUIZ_BANK = [
     {

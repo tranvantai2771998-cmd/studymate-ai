@@ -3,6 +3,7 @@ import { NotebookPen, Cloud, X, Maximize2 } from 'lucide-react';
 import { UserPreferences } from '../types';
 import { GeminiNotebookWorkspace } from './GeminiNotebookWorkspace';
 import { getDriveAccessToken, initDriveAuth } from '../utils/googleDrive';
+import { DEFAULT_NOTEBOOKLM_URL } from '../data/storage';
 
 interface NotebookLMBubbleProps {
   preferences: UserPreferences;
@@ -113,8 +114,7 @@ export const NotebookLMBubble: React.FC<NotebookLMBubbleProps> = ({
           type="button"
           onClick={() => {
             const url =
-              preferences.notebookLmUrl?.trim() ||
-              'https://notebook.google.com/notebook/4f684820-9bfe-4b3e-9be4-97ab5182580a';
+              preferences.notebookLmUrl?.trim() || DEFAULT_NOTEBOOKLM_URL;
             const width = 460;
             const height = 680;
             const left = window.screen.width - width - 30;
