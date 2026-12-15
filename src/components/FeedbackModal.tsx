@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { MessageSquareHeart, Star, Send, Copy, Check, X } from 'lucide-react';
+import { MessageSquareHeart, Star, ClipboardList, Copy, Check, X } from 'lucide-react';
 import { UserPreferences } from '../types';
 
-const FEEDBACK_EMAIL = 'tranvantai2771998@gmail.com';
+// Khảo sát Alpha Test ẩn danh (Google Form, không thu email).
+const FEEDBACK_FORM_URL =
+  'https://docs.google.com/forms/d/e/1FAIpQLScfYO9lA2l50OD335L_A1SGFjndHFgfQGs1sS2EAieVrf_n8Q/viewform';
 const FEATURE_OPTIONS = [
   'Tóm tắt bài giảng AI',
   'Giải thích Feynman',
@@ -63,13 +65,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     } catch {}
   };
 
-  const handleSendEmail = () => {
+  const handleOpenForm = () => {
     saveLocalLog();
-    const subject = encodeURIComponent(
-      `[StudyMate AI Feedback] ${rating}/5 sao từ ${preferences.userName}`
-    );
-    const body = encodeURIComponent(buildReportText());
-    window.open(`mailto:${FEEDBACK_EMAIL}?subject=${subject}&body=${body}`, '_blank');
+    window.open(FEEDBACK_FORM_URL, '_blank', 'noopener');
     setSubmittedNotice(true);
     setTimeout(() => setSubmittedNotice(false), 3500);
   };
@@ -179,7 +177,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
 
           {submittedNotice && (
             <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl px-3 py-2">
-              Cảm ơn bạn rất nhiều! Trình gửi Email đã mở với nội dung góp ý của bạn.
+              Cảm ơn bạn rất nhiều! Khảo sát 2 phút đã mở ở tab mới.
             </div>
           )}
 
@@ -204,11 +202,11 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleSendEmail}
+              onClick={handleOpenForm}
               className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
             >
-              <Send className="w-3.5 h-3.5" />
-              <span>Gửi qua Email</span>
+              <ClipboardList className="w-3.5 h-3.5" />
+              <span>Làm khảo sát 2 phút</span>
             </button>
           </div>
         </div>
