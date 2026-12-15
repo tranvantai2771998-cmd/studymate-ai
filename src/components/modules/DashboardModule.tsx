@@ -221,7 +221,11 @@ export const DashboardModule: React.FC<DashboardModuleProps> = ({
               Xin chào, <span className="text-white font-bold">{preferences.userName}</span>
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Bạn đang duy trì chuỗi học tập <strong className="text-amber-400 font-mono">{stats.streakDays} ngày liên tiếp</strong>.
+              {stats.streakDays > 0 ? (
+                <>Bạn đang duy trì chuỗi học tập <strong className="text-amber-400 font-mono">{stats.streakDays} ngày liên tiếp</strong>.</>
+              ) : (
+                <>Bật Pomodoro 25 phút để bắt đầu chuỗi học tập đầu tiên.</>
+              )}
               Mục tiêu hôm nay: <span className="font-mono text-teal-300">{preferences.dailyStudyGoalMinutes} phút</span> học tập tập trung sâu.
             </p>
           </div>

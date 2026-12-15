@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { GraduationCap, Sparkles, ArrowRight, X } from 'lucide-react';
 import { UserPreferences, UserRole } from '../types';
+import { DEFAULT_USER_NAME } from '../data/storage';
 
 const ONBOARD_KEY = 'STUDYMATE_ONBOARDED_V1';
 
@@ -22,7 +23,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   });
 
   const [name, setName] = useState(
-    preferences.userName === 'BS. Tuấn Minh' ? '' : preferences.userName
+    ['BS. Tuấn Minh', DEFAULT_USER_NAME].includes(preferences.userName) ? '' : preferences.userName
   );
   const [role, setRole] = useState<UserRole>(preferences.userRole || 'dental');
   const [goalMinutes, setGoalMinutes] = useState<number>(

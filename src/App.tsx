@@ -206,12 +206,13 @@ export default function App() {
           setIsFeedbackOpen(true);
           setIsMobileSidebarOpen(false);
         }}
+        isMobileOpen={isMobileSidebarOpen}
       />
 
       {/* Mobile Drawer Overlay */}
       {isMobileSidebarOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-xs lg:hidden"
           onClick={() => setIsMobileSidebarOpen(false)}
         />
       )}

@@ -26,6 +26,8 @@ interface SidebarProps {
   pendingTasksCount: number;
   preferences: UserPreferences;
   onOpenFeedback: () => void;
+  /** Điện thoại/máy tính bảng: menu trượt ra khi bấm ☰ */
+  isMobileOpen?: boolean;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -36,6 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   pendingTasksCount,
   preferences,
   onOpenFeedback,
+  isMobileOpen = false,
 }) => {
   const navItems = [
     { id: 'dashboard' as NavigationTab, label: 'Tổng quan', icon: LayoutDashboard },
@@ -64,9 +67,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`relative z-30 flex flex-col bg-slate-900 text-slate-200 border-r border-slate-800 transition-all duration-300 print:hidden ${
-        isCollapsed ? 'w-20' : 'w-64'
-      }`}
+      className={`fixed inset-y-0 left-0 z-50 lg:relative lg:z-30 flex flex-col bg-slate-900 text-slate-200 border-r border-slate-800 transition-all duration-300 print:hidden w-64 ${
+        isCollapsed ? 'lg:w-20' : 'lg:w-64'
+      } ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0`}
     >
       {/* Brand Header */}
       <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">

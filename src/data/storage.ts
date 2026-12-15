@@ -30,9 +30,15 @@ const LEGACY_NOTEBOOKLM_URLS = new Set([
   'https://notebook.google.com/notebook/4f684820-9bfe-4b3e-9be4-97ab5182580a',
 ]);
 
+/** Tên mặc định khi người dùng chưa nhập tên ở màn chào. */
+export const DEFAULT_USER_NAME = 'Bạn';
+const LEGACY_DEMO_USER_NAME = 'BS. Tuấn Minh';
+const LEGACY_DEMO_EXAM_IDS = new Set(['ex-1', 'ex-2', 'ex-3']);
+const LEGACY_DEMO_SESSION_IDS = new Set(['ses-1', 'ses-2', 'ses-3']);
+
 export const INITIAL_PREFERENCES: UserPreferences = {
-  userName: 'BS. Tuấn Minh',
-  userRole: 'medical',
+  userName: DEFAULT_USER_NAME,
+  userRole: 'dental',
   preferredLanguage: 'vi',
   dailyStudyGoalMinutes: 120,
   preferredStudyDays: ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'],
@@ -43,26 +49,8 @@ export const INITIAL_PREFERENCES: UserPreferences = {
     'Răng Hàm Mặt & Nha chu',
     'Nội khoa Tim mạch',
   ],
-  examinationDates: [
-    {
-      id: 'ex-1',
-      subject: 'Dược lý học lâm sàng',
-      title: 'Thi Hết môn Dược lý & Kháng sinh học',
-      date: new Date(Date.now() + 86400000 * 5).toISOString().split('T')[0],
-    },
-    {
-      id: 'ex-2',
-      subject: 'Răng Hàm Mặt & Nha chu',
-      title: 'Đánh giá Lâm sàng Nha chu & Mô nha chu',
-      date: new Date(Date.now() + 86400000 * 12).toISOString().split('T')[0],
-    },
-    {
-      id: 'ex-3',
-      subject: 'Nội khoa Tim mạch',
-      title: 'Kỳ thi Chứng chỉ Thực hành Y khoa',
-      date: new Date(Date.now() + 86400000 * 24).toISOString().split('T')[0],
-    },
-  ],
+  // Người mới không có kỳ thi mẫu; tự thêm trong Cài đặt.
+  examinationDates: [],
   notebookLmUrl: DEFAULT_NOTEBOOKLM_URL,
 };
 
@@ -473,29 +461,8 @@ export const INITIAL_TASKS: StudyTask[] = [
   },
 ];
 
-export const INITIAL_SESSIONS: StudySession[] = [
-  {
-    id: 'ses-1',
-    subject: 'Nội khoa Tim mạch',
-    durationMinutes: 50,
-    sessionType: 'pomodoro',
-    completedAt: Date.now() - 86400000 * 2,
-  },
-  {
-    id: 'ses-2',
-    subject: 'Răng Hàm Mặt & Nha chu',
-    durationMinutes: 45,
-    sessionType: 'reading',
-    completedAt: Date.now() - 86400000,
-  },
-  {
-    id: 'ses-3',
-    subject: 'Dược lý học lâm sàng',
-    durationMinutes: 35,
-    sessionType: 'quiz_practice',
-    completedAt: Date.now() - 3600000 * 2,
-  },
-];
+// Người mới bắt đầu từ 0 phút học, không có phiên học mẫu.
+export const INITIAL_SESSIONS: StudySession[] = [];
 
 export const INITIAL_FLASHCARDS: Flashcard[] = [
   {
@@ -567,12 +534,24 @@ function safeSet<T>(key: string, val: T): void {
 
 export function loadPreferences(): UserPreferences {
   const prefs = safeGet(PREFS_KEY, INITIAL_PREFERENCES);
+  let changed = false;
+  let migrated = prefs;
   if (!prefs.notebookLmUrl || LEGACY_NOTEBOOKLM_URLS.has(prefs.notebookLmUrl.trim())) {
-    const migrated = { ...prefs, notebookLmUrl: DEFAULT_NOTEBOOKLM_URL };
-    safeSet(PREFS_KEY, migrated);
-    return migrated;
+    migrated = { ...migrated, notebookLmUrl: DEFAULT_NOTEBOOKLM_URL };
+    changed = true;
   }
-  return prefs;
+  // Bỏ dữ liệu mẫu cũ (tên giả, 3 kỳ thi giả) còn lưu trong trình duyệt người dùng cũ.
+  if (migrated.userName === LEGACY_DEMO_USER_NAME) {
+    migrated = { ...migrated, userName: DEFAULT_USER_NAME };
+    changed = true;
+  }
+  const realExams = (migrated.examinationDates || []).filter((e) => !LEGACY_DEMO_EXAM_IDS.has(e.id));
+  if (realExams.length !== (migrated.examinationDates || []).length) {
+    migrated = { ...migrated, examinationDates: realExams };
+    changed = true;
+  }
+  if (changed) safeSet(PREFS_KEY, migrated);
+  return migrated;
 }
 export function savePreferences(p: UserPreferences) {
   safeSet(PREFS_KEY, p);
@@ -621,7 +600,22 @@ export function saveTasks(t: StudyTask[]) {
 }
 
 export function loadSessions(): StudySession[] {
-  return safeGet(SESSIONS_KEY, INITIAL_SESSIONS);
+  const sessions = safeGet(SESSIONS_KEY, INITIAL_SESSIONS);
+  return sessions.filter((s) => !LEGACY_DEMO_SESSION_IDS.has(s.id));
+}
+
+/** Số ngày học liên tiếp tính tới hôm nay (hoặc hôm qua nếu hôm nay chưa học). */
+export function calculateStreakDays(sessions: StudySession[], now = Date.now()): number {
+  const dayKey = (t: number) => new Date(t).toDateString();
+  const studied = new Set(sessions.map((s) => dayKey(s.completedAt)));
+  let cursor = now;
+  if (!studied.has(dayKey(cursor))) cursor -= 86400000;
+  let streak = 0;
+  while (studied.has(dayKey(cursor))) {
+    streak += 1;
+    cursor -= 86400000;
+  }
+  return streak;
 }
 export function saveSessions(s: StudySession[]) {
   safeSet(SESSIONS_KEY, s);
@@ -687,7 +681,7 @@ export function calculateDashboardStats() {
     planCompletionRate,
     totalQuestionsAnswered,
     totalSavedMaterials,
-    streakDays: 7, // Consecutively maintained
+    streakDays: calculateStreakDays(sessions),
   };
 }
 
