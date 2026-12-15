@@ -29,6 +29,13 @@ import {
   logActivity,
 } from '../../data/storage';
 import { playChimeSound } from '../../utils/sound';
+import { NotebookLMNotice, NotebookLMHandoff } from '../NotebookLMNotice';
+import {
+  askNotebookLM,
+  buildRoadmapPrompt,
+  NOTEBOOK_COPIED_MESSAGE,
+  NOTEBOOK_COPY_FAILED_MESSAGE,
+} from '../../utils/notebookLM';
 import { AiFallbackWarning, MedicalDisclaimer } from '../MedicalDisclaimer';
 
 interface StudyPlannerModuleProps {
@@ -229,73 +236,14 @@ export const StudyPlannerModule: React.FC<StudyPlannerModuleProps> = ({
     showToast('Đã thêm nhiệm vụ học tập mới!');
   };
 
-  // Generate AI Spaced Repetition Roadmap
+  const [handoff, setHandoff] = useState<NotebookLMHandoff | null>(null);
+
+  // Thầy góp ý: không gọi AI trả phí; lập lộ trình trên NotebookLM theo nguồn trong sổ.
   const handleGenerateRoadmap = async () => {
-    setIsGeneratingRoadmap(true);
     setRoadmapFallbackMessage(null);
-    try {
-      const response = await fetch('/api/gemini/roadmap', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          subject: roadmapSubject,
-          examDate: roadmapExamDate,
-          days: roadmapDays,
-          dailyHours: preferences.dailyStudyGoalMinutes / 60,
-        }),
-      });
-
-      const data = await response.json();
-      const roadmap = data.roadmap || data;
-      const plan = Array.isArray(roadmap.dailyPlan) ? roadmap.dailyPlan : [];
-      if (!plan.length) {
-        throw new Error(data.error || 'Lỗi khi tạo lộ trình');
-      }
-      if (data._fallback) {
-        setRoadmapFallbackMessage(data._fallbackMessage || 'Đang hiển thị lộ trình dự phòng do AI tạm thời không khả dụng.');
-      }
-
-      const generatedTasks: StudyTask[] = [];
-
-      plan.forEach((dayItem: any, index: number) => {
-        const taskDate = new Date(Date.now() + 86400000 * index).toISOString().split('T')[0];
-        const dayTasks = dayItem.tasks || [];
-
-        dayTasks.forEach((taskTitle: string, taskIdx: number) => {
-          generatedTasks.push({
-            id: `task-gen-${Date.now()}-${index}-${taskIdx}`,
-            title: taskTitle,
-            subject: roadmapSubject,
-            description: `Ngày ${index + 1}: ${dayItem.focus || 'Ôn tập'} (${dayItem.interval || 'Lặp lại ngắt quãng'})`,
-            scheduledDate: taskDate,
-            estimatedDurationMinutes: 45,
-            priority: index < 2 ? 'high' : 'medium',
-            status: 'pending',
-            reviewInterval: dayItem.interval || `${index * 3} ngày`,
-            studyMethod: 'spaced_repetition',
-          });
-        });
-      });
-
-      const updated = [...generatedTasks, ...tasks];
-      setTasks(updated);
-      saveTasks(updated);
-
-      logActivity(
-        'plan_modified',
-        `Tạo lộ trình ôn tập AI: ${roadmapSubject}`,
-        roadmapSubject,
-        `Tự động lên lịch ${generatedTasks.length} nhiệm vụ lặp lại ngắt quãng`,
-        `roadmap-${Date.now()}`
-      );
-
-      showToast(`Đã bổ sung ${generatedTasks.length} nhiệm vụ ôn tập Spaced Repetition vào lịch!`);
-    } catch (err: any) {
-      console.error(err);
-      showToast('Đang thêm lộ trình mẫu ôn thi y khoa chuẩn...');
-    } finally {
-      setIsGeneratingRoadmap(false);
-    }
+    const prompt = buildRoadmapPrompt({ subject: roadmapSubject, examDate: roadmapExamDate, days: roadmapDays });
+    const copiedOk = await askNotebookLM(prompt, preferences.notebookLmUrl);
+    setHandoff({ prompt, message: copiedOk ? NOTEBOOK_COPIED_MESSAGE : NOTEBOOK_COPY_FAILED_MESSAGE });
   };
 
   // Filter tasks
@@ -519,11 +467,12 @@ export const StudyPlannerModule: React.FC<StudyPlannerModuleProps> = ({
             ) : (
               <>
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Sinh lịch ôn tập tự động</span>
+                <span>Lập lộ trình trên NotebookLM</span>
               </>
             )}
           </button>
           {roadmapFallbackMessage && <div className="mt-3"><AiFallbackWarning message={roadmapFallbackMessage} /></div>}
+          {handoff && <div className="mt-3"><NotebookLMNotice handoff={handoff} notebookUrl={preferences.notebookLmUrl} /></div>}
           <div className="mt-3"><MedicalDisclaimer compact /></div>
         </div>
       </div>

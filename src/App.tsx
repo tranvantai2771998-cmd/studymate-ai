@@ -43,7 +43,6 @@ import { AnalyticsModule } from './components/modules/AnalyticsModule';
 import { SettingsModule } from './components/modules/SettingsModule';
 import { MediaHubModule } from './components/modules/MediaHubModule';
 import { NotebookLMBubble } from './components/NotebookLMBubble';
-import { ClinicalChatbotWidget } from './components/ClinicalChatbotWidget';
 import { FloatingFocusAudio } from './components/FloatingFocusAudio';
 import { OnboardingModal } from './components/OnboardingModal';
 import { FeedbackModal } from './components/FeedbackModal';
@@ -343,9 +342,6 @@ export default function App() {
 
       {/* Persistent Bottom-Left Focus Music Pill */}
       <FloatingFocusAudio />
-
-      {/* Floating Clinical & Dental AI Chatbot Widget */}
-      <ClinicalChatbotWidget />
 
       {/* First-time Personalization Onboarding */}
       <OnboardingModal

@@ -20,6 +20,14 @@ import {
 import { ConceptNote, ExplanationMode, UserPreferences } from '../../types';
 import { formatConceptToMarkdown, downloadFile, triggerPrint } from '../../utils/exporter';
 import { AiFallbackWarning, MedicalDisclaimer } from '../MedicalDisclaimer';
+import { NotebookLMNotice, NotebookLMHandoff } from '../NotebookLMNotice';
+import {
+  askNotebookLM,
+  buildExplainPrompt,
+  buildFollowUpPrompt,
+  NOTEBOOK_COPIED_MESSAGE,
+  NOTEBOOK_COPY_FAILED_MESSAGE,
+} from '../../utils/notebookLM';
 
 interface ConceptExplainerModuleProps {
   currentConcept: ConceptNote | null;
@@ -59,99 +67,29 @@ export const ConceptExplainerModule: React.FC<ConceptExplainerModuleProps> = ({
   const [followUpHistory, setFollowUpHistory] = useState<{ role: string; text: string }[]>([]);
   const [isAnsweringFollowUp, setIsAnsweringFollowUp] = useState(false);
 
+  const [handoff, setHandoff] = useState<NotebookLMHandoff | null>(null);
+
+  // Thầy góp ý: không gọi AI trả phí; soạn câu lệnh rồi hỏi trên NotebookLM.
   const handleExplain = async (customMode?: ExplanationMode) => {
     const selectedMode = customMode || mode;
     if (!topic.trim()) {
       setErrorMessage('Vui lòng nhập tên khái niệm hoặc thuật ngữ bạn muốn giải thích.');
       return;
     }
-
-    setIsLoading(true);
     setErrorMessage(null);
     setFallbackMessage(null);
-    setFollowUpHistory([]);
-
-    try {
-      const response = await fetch('/api/gemini/explain', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic,
-          subject,
-          level,
-          mode: selectedMode,
-        }),
-      });
-
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.message || 'Không thể giải thích khái niệm.');
-      }
-
-      const data = await response.json();
-      const newConcept: ConceptNote = {
-        id: `con-${Date.now()}`,
-        topic: data.topic || topic,
-        subject,
-        mode: selectedMode,
-        coreDefinition: data.coreDefinition || '',
-        explanation: data.explanation || '',
-        mechanism: data.mechanism,
-        clinicalOrRealWorld: data.clinicalOrRealWorld,
-        analogies: data.analogies || [],
-        comparisonTable: data.comparisonTable || [],
-        keyTakeaways: data.keyTakeaways || [],
-        commonMistakes: data.commonMistakes || [],
-        checkQuestions: data.checkQuestions || [],
-        createdAt: Date.now(),
-      };
-
-      setConceptData(newConcept);
-      onSaveConcept(newConcept);
-      if (data?._fallback) setFallbackMessage(data._fallbackMessage || 'AI đang dùng dữ liệu dự phòng. Vui lòng kiểm chứng.');
-    } catch (err: any) {
-      console.error(err);
-      setErrorMessage(err.message || 'Lỗi khi gọi AI giải thích.');
-    } finally {
-      setIsLoading(false);
-    }
+    const prompt = buildExplainPrompt({ topic, subject, level, mode: selectedMode });
+    const copiedOk = await askNotebookLM(prompt, preferences.notebookLmUrl);
+    setHandoff({ prompt, message: copiedOk ? NOTEBOOK_COPIED_MESSAGE : NOTEBOOK_COPY_FAILED_MESSAGE });
   };
 
   const handleSendFollowUp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!followUpQuestion.trim() || !conceptData) return;
-
-    const userQ = followUpQuestion.trim();
+    const prompt = buildFollowUpPrompt(conceptData.topic, followUpQuestion);
     setFollowUpQuestion('');
-    const newHistory = [...followUpHistory, { role: 'user', text: userQ }];
-    setFollowUpHistory(newHistory);
-    setIsAnsweringFollowUp(true);
-
-    try {
-      const response = await fetch('/api/gemini/explain', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          topic: `${conceptData.topic} - Câu hỏi làm rõ: ${userQ}`,
-          subject: conceptData.subject,
-          level,
-          mode: conceptData.mode,
-          followUpHistory: newHistory,
-        }),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        setFollowUpHistory([
-          ...newHistory,
-          { role: 'assistant', text: data.explanation || data.coreDefinition || 'Đã phân tích câu hỏi làm rõ.' },
-        ]);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsAnsweringFollowUp(false);
-    }
+    const copiedOk = await askNotebookLM(prompt, preferences.notebookLmUrl);
+    setHandoff({ prompt, message: copiedOk ? NOTEBOOK_COPIED_MESSAGE : NOTEBOOK_COPY_FAILED_MESSAGE });
   };
 
   const handleCopy = () => {
@@ -283,12 +221,12 @@ export const ConceptExplainerModule: React.FC<ConceptExplainerModuleProps> = ({
               {isLoading ? (
                 <>
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  <span>Gemini đang phân tích bản chất...</span>
+                  <span>Đang mở NotebookLM...</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="w-3.5 h-3.5 text-teal-300" />
-                  <span>Giải thích ngay</span>
+                  <span>Hỏi NotebookLM</span>
                 </>
               )}
             </button>
@@ -298,6 +236,7 @@ export const ConceptExplainerModule: React.FC<ConceptExplainerModuleProps> = ({
             <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{errorMessage}</p>
           )}
           {fallbackMessage && <AiFallbackWarning message={fallbackMessage} />}
+          {handoff && <NotebookLMNotice handoff={handoff} notebookUrl={preferences.notebookLmUrl} />}
         </form>
       </div>
 
@@ -484,7 +423,7 @@ export const ConceptExplainerModule: React.FC<ConceptExplainerModuleProps> = ({
             <div className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-4 print:hidden">
               <h3 className="font-serif-display text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-blue-500" />
-                <span>Hỏi tiếp Gia sư AI về khái niệm này</span>
+                <span>Hỏi tiếp trên NotebookLM về khái niệm này</span>
               </h3>
 
               {followUpHistory.length > 0 && (

@@ -20,6 +20,13 @@ import {
 } from 'lucide-react';
 import { StudySummary, UserPreferences } from '../../types';
 import { formatSummaryToMarkdown, downloadFile, triggerPrint } from '../../utils/exporter';
+import { NotebookLMNotice, NotebookLMHandoff } from '../NotebookLMNotice';
+import {
+  askNotebookLM,
+  buildSummaryPrompt,
+  NOTEBOOK_COPIED_MESSAGE,
+  NOTEBOOK_COPY_FAILED_MESSAGE,
+} from '../../utils/notebookLM';
 import { AiFallbackWarning, MedicalDisclaimer } from '../MedicalDisclaimer';
 
 interface SummarizerModuleProps {
@@ -142,23 +149,16 @@ export const SummarizerModule: React.FC<SummarizerModuleProps> = ({
           setErrorMessage('Không thể đọc tệp Word (.docx).');
           return;
         }
-        const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
         setIsExtractingFile(true);
         try {
-          const res = await fetch('/api/documents/extract', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              fileName: file.name,
-              mimeType: file.type,
-              data: base64,
-            }),
-          });
-          const result = await res.json();
-          if (!res.ok) {
-            throw new Error(result.message || 'Không thể trích xuất văn bản từ tệp .docx.');
+          // Đọc Word ngay trên trình duyệt, không cần máy chủ (chạy được trên GitHub Pages).
+          const mammoth = (await import('mammoth')).default;
+          const arrayBuffer = await file.arrayBuffer();
+          const result = await mammoth.extractRawText({ arrayBuffer });
+          if (!result.value.trim()) {
+            throw new Error('Tệp .docx không có chữ để tóm tắt.');
           }
-          setInputText(result.text || '');
+          setInputText(result.value);
           setAttachedFile(null);
           if (!title.trim()) setTitle(cleanTitle);
         } catch (err: any) {
@@ -197,78 +197,30 @@ export const SummarizerModule: React.FC<SummarizerModuleProps> = ({
     reader.readAsDataURL(file);
   };
 
+  const [handoff, setHandoff] = useState<NotebookLMHandoff | null>(null);
+
+  // Thầy góp ý: không gọi AI trả phí; soạn câu lệnh rồi tóm tắt trên NotebookLM.
   const handleGenerateSummary = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputText.trim() && !attachedFile) {
       setErrorMessage('Vui lòng nhập nội dung hoặc tải lên tệp tài liệu để tóm tắt.');
       return;
     }
-
-    setIsLoading(true);
     setErrorMessage(null);
     setFallbackMessage(null);
-    setIsSaved(false);
-
-    try {
-      const resolvedTitle =
-        title.trim() ||
-        (attachedFile ? attachedFile.name.replace(/\.[^/.]+$/, '') : 'Tóm tắt bài giảng ' + subject);
-
-      const response = await fetch('/api/gemini/summarize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: inputText,
-          file: attachedFile
-            ? {
-                name: attachedFile.name,
-                mimeType: attachedFile.mimeType,
-                data: attachedFile.data,
-              }
-            : undefined,
-          title: resolvedTitle,
-          subject,
-          detailLevel,
-          language,
-        }),
-      });
-
-      if (!response.ok) {
-        const err = await response.json();
-        throw new Error(err.message || 'Không thể tạo bản tóm tắt.');
-      }
-
-      const data = await response.json();
-      const newSummary: StudySummary = {
-        id: `sum-${Date.now()}`,
-        title: data.title || title || 'Tóm tắt Chuyên sâu',
-        subject,
-        tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
-        detailLevel,
-        language,
-        overview: data.overview || '',
-        keyPoints: data.keyPoints || [],
-        glossary: data.glossary || [],
-        clinicalAspects: data.clinicalAspects,
-        reflectionQuestions: data.reflectionQuestions || [],
-        pitfalls: data.pitfalls,
-        takeawayAction: data.takeawayAction,
-        isFavorite: false,
-        createdAt: Date.now(),
-      };
-
-      setSummaryData(newSummary);
-      onSaveSummary(newSummary);
-      setIsSaved(true);
-      if (data?._fallback) {
-        setFallbackMessage(data._fallbackMessage || 'AI đang dùng dữ liệu dự phòng. Vui lòng kiểm chứng nội dung.');
-      }
-    } catch (err: any) {
-      console.error(err);
-      setErrorMessage(err.message || 'Lỗi khi kết nối với AI.');
-    } finally {
-      setIsLoading(false);
-    }
+    const resolvedTitle =
+      title.trim() ||
+      (attachedFile ? attachedFile.name.replace(/\.[^/.]+$/, '') : 'Tóm tắt bài giảng ' + subject);
+    const prompt = buildSummaryPrompt({
+      title: resolvedTitle,
+      subject,
+      detailLevel,
+      language,
+      text: inputText,
+      fileName: attachedFile?.name,
+    });
+    const copiedOk = await askNotebookLM(prompt, preferences.notebookLmUrl);
+    setHandoff({ prompt, message: copiedOk ? NOTEBOOK_COPIED_MESSAGE : NOTEBOOK_COPY_FAILED_MESSAGE });
   };
 
   const handleCopy = () => {
@@ -484,7 +436,7 @@ export const SummarizerModule: React.FC<SummarizerModuleProps> = ({
               ) : (
                 <>
                   <Sparkles className="w-3.5 h-3.5 text-teal-300" />
-                  <span>Tạo bản tóm tắt học tập</span>
+                  <span>Tóm tắt trên NotebookLM</span>
                 </>
               )}
             </button>
@@ -494,6 +446,7 @@ export const SummarizerModule: React.FC<SummarizerModuleProps> = ({
             <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{errorMessage}</p>
           )}
           {fallbackMessage && <AiFallbackWarning message={fallbackMessage} />}
+          {handoff && <NotebookLMNotice handoff={handoff} notebookUrl={preferences.notebookLmUrl} />}
         </form>
       </div>
 

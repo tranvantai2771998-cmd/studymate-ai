@@ -40,6 +40,13 @@ import {
   logActivity,
 } from '../../data/storage';
 import { exportQuizToMarkdown, exportContentAsFile, printContent } from '../../utils/exporter';
+import { NotebookLMNotice, NotebookLMHandoff } from '../NotebookLMNotice';
+import {
+  askNotebookLM,
+  buildQuizPrompt,
+  NOTEBOOK_COPIED_MESSAGE,
+  NOTEBOOK_COPY_FAILED_MESSAGE,
+} from '../../utils/notebookLM';
 import { AiFallbackWarning, MedicalDisclaimer } from '../MedicalDisclaimer';
 
 interface QuizGeneratorModuleProps {
@@ -116,83 +123,26 @@ export const QuizGeneratorModule: React.FC<QuizGeneratorModuleProps> = ({
     setTimeout(() => setNotification(null), 3000);
   };
 
+  const [handoff, setHandoff] = useState<NotebookLMHandoff | null>(null);
+
+  // Thầy góp ý: không gọi AI trả phí; ra đề trên NotebookLM. Bộ đề có sẵn vẫn làm ngay trong app.
   const handleGenerate = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!topic.trim() && !sourceContent.trim()) {
       showToast('Vui lòng nhập tên chủ đề hoặc dán tài liệu ôn thi.');
       return;
     }
-
-    setIsLoading(true);
     setFallbackMessage(null);
-    try {
-      const response = await fetch('/api/gemini/quiz', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          content: sourceContent.trim() || topic.trim() || subject,
-          subject,
-          difficulty,
-          count: questionCount,
-          questionType,
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok || data?.error) {
-        throw new Error(data?.message || 'Không thể tạo quiz');
-      }
-
-      const questionsRaw = Array.isArray(data?.questions) ? data.questions : data?.quiz?.questions;
-      if (!Array.isArray(questionsRaw) || questionsRaw.length === 0) {
-        throw new Error('AI không trả về câu hỏi hợp lệ.');
-      }
-
-      const generatedQuestions: QuizQuestion[] = questionsRaw.map((q: any, i: number) => ({
-        id: Number(q?.id) || i + 1,
-        type: questionType,
-        question: String(q?.question || `Câu hỏi ${i + 1}`),
-        options: Array.isArray(q?.options) ? q.options.map((o: any) => String(o)) : [],
-        correctAnswerIndex: typeof q?.correctAnswerIndex === 'number' ? q.correctAnswerIndex : 0,
-        explanation: String(q?.explanation || 'Không có giải thích chi tiết.'),
-        optionExplanations: Array.isArray(q?.optionExplanations) ? q.optionExplanations.map((o: any) => String(o)) : [],
-      }));
-
-      const newQuiz: Quiz = {
-        id: `quiz-${Date.now()}`,
-        title: String(data?.quizTitle || data?.quiz?.title || `Trắc nghiệm: ${topic.trim() || subject}`),
-        subject,
-        difficulty,
-        questionType,
-        timeLimitMinutes: mode === 'exam' ? timeLimitMinutes : undefined,
-        questions: generatedQuestions,
-        createdAt: Date.now(),
-      };
-
-      const existing = loadQuizzes();
-      saveQuizzes([newQuiz, ...existing]);
-      setSavedQuizzesList([newQuiz, ...existing]);
-      logActivity(
-        'quiz_attempt',
-        `Tạo bộ câu hỏi: ${newQuiz.title}`,
-        subject,
-        `${newQuiz.questions.length} câu hỏi (${difficulty.toUpperCase()})`,
-        newQuiz.id
-      );
-
-      startQuizSession(newQuiz);
-      if (data?._fallback) {
-        setFallbackMessage(data._fallbackMessage || 'AI đang dùng dữ liệu dự phòng. Hãy kiểm chứng trước khi ôn tập.');
-        showToast('Đã tạo quiz ở chế độ dự phòng.');
-      } else {
-        showToast('Đã tạo thành công bộ câu hỏi!');
-      }
-    } catch (err: any) {
-      console.error(err);
-      showToast(err?.message || 'Không thể tạo quiz. Vui lòng thử lại.');
-    } finally {
-      setIsLoading(false);
-    }
+    const prompt = buildQuizPrompt({
+      subject,
+      topic,
+      difficulty,
+      count: questionCount,
+      type: questionType,
+      sourceContent,
+    });
+    const copiedOk = await askNotebookLM(prompt, preferences.notebookLmUrl);
+    setHandoff({ prompt, message: copiedOk ? NOTEBOOK_COPIED_MESSAGE : NOTEBOOK_COPY_FAILED_MESSAGE });
   };
 
   const startQuizSession = (quiz: Quiz) => {
@@ -863,10 +813,15 @@ export const QuizGeneratorModule: React.FC<QuizGeneratorModuleProps> = ({
                     ) : (
                       <>
                         <Sparkles className="w-4 h-4" />
-                        <span>Tạo bài kiểm tra ngay</span>
+                        <span>Ra đề trên NotebookLM</span>
                       </>
                     )}
                   </button>
+                  {handoff && (
+                    <div className="mt-3">
+                      <NotebookLMNotice handoff={handoff} notebookUrl={preferences.notebookLmUrl} />
+                    </div>
+                  )}
                 </div>
               </form>
             </div>

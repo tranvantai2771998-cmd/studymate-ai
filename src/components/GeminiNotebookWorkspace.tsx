@@ -759,7 +759,7 @@ export const GeminiNotebookWorkspace: React.FC<GeminiNotebookWorkspaceProps> = (
             ...prev,
             {
               role: 'assistant',
-              text: `Tổng hợp bám sát ${activeSources.length} tài liệu nguồn cho ${preferences.userName} (chế độ ${mode}):\n\n${topExcerpts}\n\nGợi ý: Bấm nút "NotebookLM · StudyMate AI" ở góc dưới phải để hỏi đáp sâu trên Google NotebookLM, hoặc nhập Gemini API Key miễn phí trong mục "Thầy Giáo AI → Quản lý Token" để bật AI trực tiếp ngay trên GitHub Pages!`,
+              text: `Tổng hợp bám sát ${activeSources.length} tài liệu nguồn cho ${preferences.userName} (chế độ ${mode}):\n\n${topExcerpts}\n\nGợi ý: Bấm nút "NotebookLM · StudyMate AI" ở góc dưới phải để hỏi đáp sâu trên Google NotebookLM.`,
               citations: activeSources.slice(0, 3).map((s) => ({
                 sourceTitle: s.title,
                 excerpt: s.content.replace(/\s+/g, ' ').slice(0, 110) + '...',
